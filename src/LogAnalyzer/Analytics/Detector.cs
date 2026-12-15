@@ -32,14 +32,14 @@ public static partial class Detector
             int left = 0, start = -1, end = -1;
             void Emit()
             {
-                var series = a[start..(end+1)];
-                result.Add(new Anomaly(result.Count+1, Repeat, series, series.Length, "Не менее 5 ошибок за 60 секунд"));
+                var series = a[start..(end + 1)];
+                result.Add(new Anomaly(result.Count + 1, Repeat, series, series.Length, "Не менее 5 ошибок за 60 секунд"));
             }
             // Merge only qualifying windows sharing at least one record.
             for (int right = 0; right < a.Length; right++)
             {
                 while (!InWindow(a[left].Time, a[right].Time)) left++;
-                if (right-left+1 < 5) continue;
+                if (right - left + 1 < 5) continue;
                 if (left > end)
                 {
                     if (start >= 0) Emit();

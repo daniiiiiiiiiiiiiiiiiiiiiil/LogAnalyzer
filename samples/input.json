@@ -1,0 +1,8 @@
+{
+  "From": "2026-01-01T00:00:00Z",
+  "To": "2026-01-01T01:00:00Z",
+  "Events": [
+    {"RecordNo":1,"Time":"2026-01-01T00:01:00Z","Computer":"PC","Provider":"Display","EventId":4101,"Level":2},
+    {"RecordNo":2,"Time":"2026-01-01T00:02:00Z","Computer":"PC","Provider":"Disk","EventId":7,"Level":2}
+  ]
+}
