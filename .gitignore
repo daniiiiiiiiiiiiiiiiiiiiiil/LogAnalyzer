@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+.idea/
+__pycache__/
+*.db*
+*.evtx
+*.user

@@ -1,0 +1,3 @@
+using LogAnalyzer;
+
+Demo.Examples();
