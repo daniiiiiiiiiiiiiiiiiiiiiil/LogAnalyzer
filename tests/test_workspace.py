@@ -73,3 +73,24 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(self.work('analyze', key, 'after.db')['Findings'])
         with closing(sqlite3.connect(self.folder / 'snapshot.db')) as db:
             self.assertEqual(db.execute('select count(*) from anomaly_event').fetchone()[0], 5)
+
+    def test_report_is_not_a_workspace(self):
+        key = self.work('import', 'Test', self.write(batch(0)))
+        report = self.folder / 'finished.db'
+        self.work('analyze', key, report)
+        original = report.read_bytes()
+        self.work('analyze', key, report, error='уже существует')
+        self.db = report
+        self.work('list', error='рабочую базу')
+        self.assertEqual(report.read_bytes(), original)
+
+    def test_isolation_and_failed_update(self):
+        first = self.work('import', 'A', self.write(batch(0)))
+        second = self.work('import', 'B', self.write(batch(1)))
+        event = batch(2)['Events'][0]
+        self.work('edit', first, self.write(dict(event, RecordNo=2)), error='не найдены')
+        self.work('edit', first, self.write(dict(event, Provider='Disk')))
+        self.assertEqual(self.work('event', second, 1)['Provider'], 'Display')
+        self.work('events', first, '', 256, error='Уровень')
+        self.work('remove', first)
+        self.assertEqual(len(self.work('events', second)), 1)

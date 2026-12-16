@@ -1,15 +1,5 @@
 using LogAnalyzer;
 using System.Text.Json;
-using System.Globalization;
-using System.Text.RegularExpressions;
-
-static DateTimeOffset Parse(string s)
-{
-    if (!Regex.IsMatch(s, @"(Z|[+-]\d\d:\d\d)$") ||
-        !DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
-        throw new ArgumentException("Нужно время ISO 8601 с часовым поясом");
-    return time;
-}
 
 static object Run(Batch batch, string path, string name, string search = "")
 {
@@ -41,7 +31,7 @@ try
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Журналы доступны на Windows");
             if (kind == "local" && locator is not ("System" or "Application"))
                 throw new ArgumentException("Выберите System или Application");
-            var session = new AnalysisSession(1, DateTimeOffset.UtcNow, Parse(from), Parse(to));
+            var session = new AnalysisSession(1, DateTimeOffset.UtcNow, Input.ParseTime(from), Input.ParseTime(to));
             var source = new DataSource(1, session, kind.ToUpperInvariant(), locator);
             Print(Report.Analyze(source, Input.ReadWindows(source), target));
             break;

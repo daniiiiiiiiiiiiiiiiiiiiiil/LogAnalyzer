@@ -11,6 +11,16 @@ public static class Input
     private static readonly JsonSerializerOptions Options = new()
         { RespectRequiredConstructorParameters = true, Converters = { new TimestampConverter() } };
 
+    public static DateTimeOffset ParseTime(string value)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(value, @"(Z|[+-]\d\d:\d\d)\z") ||
+            !DateTimeOffset.TryParseExact(value,
+                ["yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"],
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time))
+            throw new ArgumentException("Нужно время ISO 8601 с Z или смещением UTC");
+        return time;
+    }
+
     public static RawEvent ReadEvent(string path) =>
         JsonSerializer.Deserialize<RawEvent>(File.ReadAllText(path), Options)
         ?? throw new ArgumentException("Запись пуста");
