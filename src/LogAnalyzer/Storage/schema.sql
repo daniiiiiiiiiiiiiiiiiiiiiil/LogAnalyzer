@@ -3,7 +3,7 @@ CREATE TABLE analysis_session (
  status TEXT NOT NULL CHECK(status IN ('OPEN','DONE')), CHECK(period_from_utc < period_to_utc));
 CREATE TABLE data_source (
  source_id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES analysis_session,
- kind TEXT NOT NULL CHECK(kind IN ('EVTX','LOCAL')), locator TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('EVTX','LOCAL','DRAFT','JSON')), locator TEXT NOT NULL,
  skipped_count INTEGER NOT NULL CHECK(skipped_count>=0), read_errors_json TEXT);
 CREATE TABLE category (category_id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
 CREATE TABLE rule (

@@ -8,11 +8,17 @@ public sealed record Batch(DateTimeOffset From, DateTimeOffset To, RawEvent[] Ev
 
 public static class Input
 {
+    private static readonly JsonSerializerOptions Options = new()
+        { RespectRequiredConstructorParameters = true, Converters = { new TimestampConverter() } };
+
+    public static RawEvent ReadEvent(string path) =>
+        JsonSerializer.Deserialize<RawEvent>(File.ReadAllText(path), Options)
+        ?? throw new ArgumentException("Запись пуста");
+
     public static Batch ReadJson(string path)
     {
         if (!File.Exists(path)) throw new FileNotFoundException("Файл не найден", path);
-        var batch = JsonSerializer.Deserialize<Batch>(File.ReadAllText(path),
-            new JsonSerializerOptions { RespectRequiredConstructorParameters = true, Converters = { new TimestampConverter() } });
+        var batch = JsonSerializer.Deserialize<Batch>(File.ReadAllText(path), Options);
         if (batch?.Events == null || batch.Events.Any(e => e == null))
             throw new ArgumentException("Нет массива событий или запись пуста");
         return batch;

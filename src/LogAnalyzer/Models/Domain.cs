@@ -19,7 +19,7 @@ public sealed class DataSource(long id, AnalysisSession session, string kind, st
 {
     public long Id { get; } = id > 0 ? id : throw new ArgumentException("Неверный источник");
     public AnalysisSession Session { get; } = session ?? throw new ArgumentNullException(nameof(session));
-    public string Kind { get; } = kind is "EVTX" or "LOCAL" ? kind : throw new ArgumentException("Тип источника");
+    public string Kind { get; } = kind is "EVTX" or "LOCAL" or "DRAFT" or "JSON" ? kind : throw new ArgumentException("Тип источника");
     public string Locator { get; } = string.IsNullOrWhiteSpace(locator) ? throw new ArgumentException("Пустой путь") : locator;
     private readonly List<string> errors = [];
     public IReadOnlyList<string> Errors => errors.AsReadOnly();

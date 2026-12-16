@@ -14,7 +14,7 @@ static DateTimeOffset Parse(string s)
 static object Run(Batch batch, string path, string name, string search = "")
 {
     var session = new AnalysisSession(1, DateTimeOffset.UtcNow, batch.From, batch.To);
-    var source = new DataSource(1, session, "EVTX", "fixture:" + name);
+    var source = new DataSource(1, session, "JSON", "fixture:" + name);
     return Report.Analyze(source, batch.Events, path, search);
 }
 
@@ -25,6 +25,9 @@ try
 {
     switch (args)
     {
+        case ["work", var database, .. var command]:
+            Print(WorkspaceCommands.Run(database, command));
+            break;
         case [] or ["examples"]:
             Demo.Examples();
             break;
