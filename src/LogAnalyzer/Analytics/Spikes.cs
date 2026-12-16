@@ -18,10 +18,13 @@ public static partial class Detector
         return (double)delta / Math.Sqrt((double)spread);
     }
 
-    public static List<Anomaly> Spikes(IEnumerable<LogEvent> events, long offset = 0)
+    public static List<Anomaly> Spikes(IEnumerable<LogEvent> events, long offset = 0) =>
+        FindSpikes(Prepare(events), offset);
+
+    private static List<Anomaly> FindSpikes(LogEvent[] errors, long offset)
     {
         var result = new List<Anomaly>();
-        foreach (var pc in Prepare(events).GroupBy(x => x.Data.Computer, StringComparer.OrdinalIgnoreCase))
+        foreach (var pc in errors.GroupBy(x => x.Data.Computer, StringComparer.OrdinalIgnoreCase))
         {
             var session = pc.First().Source.Session;
             if (session.From is not { } from || session.To is not { } to) continue;

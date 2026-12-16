@@ -20,11 +20,12 @@ public sealed class Workspace : IDisposable
             db.CreateFunction("matches", (string value, string term) =>
                 value.Contains(term, StringComparison.OrdinalIgnoreCase));
             db.CreateCollation("TITLE", StringComparer.OrdinalIgnoreCase.Compare);
-            using var tx = db.BeginTransaction(); transaction = tx;
+            using var tx = db.BeginTransaction();
+            transaction = tx;
             using var check = Command("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='analysis_session'");
             if ((long)check.ExecuteScalar()! != 0)
                 throw new ArgumentException("Выберите рабочую базу вместо готового отчёта");
-            Execute("""
+            using var schema = Command("""
                 CREATE TABLE IF NOT EXISTS draft(
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT NOT NULL UNIQUE COLLATE TITLE CHECK(length(trim(name)) BETWEEN 1 AND 100),
@@ -38,7 +39,9 @@ public sealed class Workspace : IDisposable
                         AND json_extract(payload,'$.Level') BETWEEN 0 AND 255),
                     PRIMARY KEY(draft_id,number));
                 """);
-            tx.Commit(); transaction = null;
+            schema.ExecuteNonQuery();
+            tx.Commit();
+            transaction = null;
         }
         catch { Dispose(); throw; }
     }
@@ -61,7 +64,7 @@ public sealed class Workspace : IDisposable
         using var cmd = Command(sql, values);
         try
         {
-            if (cmd.ExecuteNonQuery() == 0 && !sql.StartsWith("CREATE"))
+            if (cmd.ExecuteNonQuery() == 0)
                 throw new KeyNotFoundException("Сеанс или запись не найдены");
         }
         catch (SqliteException e) when (e.SqliteExtendedErrorCode is 1555 or 2067)
@@ -92,9 +95,12 @@ public sealed class Workspace : IDisposable
         finally { transaction = null; }
     }
 
-    public List<Draft> Sessions(string term = "")
+    public List<Draft> Sessions(string term = "") => ReadSessions(term, null);
+
+    private List<Draft> ReadSessions(string term, long? id)
     {
-        using var cmd = Command("SELECT id,name,from_utc,to_utc FROM draft WHERE matches(name,$0) ORDER BY id DESC", term);
+        using var cmd = Command("SELECT id,name,from_utc,to_utc FROM draft WHERE " +
+            (id.HasValue ? "id=$0" : "matches(name,$0) ORDER BY id DESC"), (object?)id ?? term);
         using var reader = cmd.ExecuteReader();
         var result = new List<Draft>();
         while (reader.Read())
@@ -102,7 +108,7 @@ public sealed class Workspace : IDisposable
         return result;
     }
 
-    public Draft Get(long id) => Sessions().FirstOrDefault(s => s.Id == id)
+    public Draft Get(long id) => ReadSessions("", id).SingleOrDefault()
         ?? throw new KeyNotFoundException("Сеанс не найден");
     public void Rename(long id, string name) => Execute("UPDATE draft SET name=$0 WHERE id=$1", Title(name), id);
     public void Remove(long id) => Execute("DELETE FROM draft WHERE id=$0", id);
@@ -123,24 +129,28 @@ public sealed class Workspace : IDisposable
     public void Delete(long id, long number) =>
         Execute("DELETE FROM entry WHERE draft_id=$0 AND number=$1", id, number);
 
-    public List<RawEvent> Events(long id, string term = "", int? level = null)
+    public List<RawEvent> Events(long id, string term = "", int? level = null) =>
+        ReadEvents(id, term, level, null);
+
+    private List<RawEvent> ReadEvents(long id, string term, int? level, long? number)
     {
+        if (level is < 0 or > 255) throw new ArgumentException("Уровень от 0 до 255");
         Get(id);
         using var cmd = Command("""
             SELECT payload FROM entry WHERE draft_id=$0 AND
                 (matches(payload ->> '$.Provider',$1) OR matches(coalesce(payload ->> '$.Message',''),$1))
-                AND ($2=-1 OR payload ->> '$.Level'=$2) ORDER BY number
-            """, id, term, level ?? -1);
+                AND ($2=-1 OR payload ->> '$.Level'=$2) AND ($3 IS NULL OR number=$3) ORDER BY number
+            """, id, term, level ?? -1, (object?)number ?? DBNull.Value);
         using var reader = cmd.ExecuteReader();
         var result = new List<RawEvent>();
         while (reader.Read()) result.Add(JsonSerializer.Deserialize<RawEvent>(reader.GetString(0))!);
         return result;
     }
 
-    public RawEvent Event(long id, long number) => Events(id).FirstOrDefault(e => e.RecordNo == number)
+    public RawEvent Event(long id, long number) => ReadEvents(id, "", null, number).SingleOrDefault()
         ?? throw new KeyNotFoundException("Запись не найдена");
 
-    public object Analyze(long id, string output)
+    public AnalysisResult Analyze(long id, string output)
     {
         var draft = Get(id);
         var session = new AnalysisSession(id, DateTimeOffset.UtcNow, draft.From, draft.To);

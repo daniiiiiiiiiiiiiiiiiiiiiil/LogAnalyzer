@@ -22,10 +22,20 @@ public static partial class Detector
         return (last - first).TotalSeconds <= 60;
     }
 
-    public static List<Anomaly> Repeats(IEnumerable<LogEvent> events)
+    public static List<Anomaly> Analyze(IEnumerable<LogEvent> events)
+    {
+        var errors = Prepare(events);
+        var result = FindRepeats(errors);
+        result.AddRange(FindSpikes(errors, result.Count));
+        return result;
+    }
+
+    public static List<Anomaly> Repeats(IEnumerable<LogEvent> events) => FindRepeats(Prepare(events));
+
+    private static List<Anomaly> FindRepeats(LogEvent[] errors)
     {
         var result = new List<Anomaly>();
-        foreach (var group in Prepare(events).GroupBy(e => (e.Data.Computer.ToUpperInvariant(),
+        foreach (var group in errors.GroupBy(e => (e.Data.Computer.ToUpperInvariant(),
             e.Data.Provider.ToUpperInvariant(), e.Data.EventId)))
         {
             var a = group.ToArray();
