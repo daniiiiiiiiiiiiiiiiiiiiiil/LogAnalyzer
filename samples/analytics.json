@@ -1,0 +1,366 @@
+{
+  "From": "2026-03-01T10:00:00Z",
+  "To": "2026-03-01T10:12:00Z",
+  "Events": [
+    {
+      "RecordNo": 1,
+      "Time": "2026-03-01T10:00:00Z",
+      "Computer": "PC-1",
+      "Provider": "Display",
+      "EventId": 4101,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Сбой видеодрайвера"
+    },
+    {
+      "RecordNo": 2,
+      "Time": "2026-03-01T10:00:15Z",
+      "Computer": "PC-1",
+      "Provider": "Disk",
+      "EventId": 7,
+      "Level": 1,
+      "Channel": "System",
+      "Message": "Ошибка диска"
+    },
+    {
+      "RecordNo": 3,
+      "Time": "2026-03-01T10:00:30Z",
+      "Computer": "PC-1",
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Level": 3,
+      "Channel": "Application",
+      "Message": "Сбой приложения"
+    },
+    {
+      "RecordNo": 4,
+      "Time": "2026-03-01T10:01:00Z",
+      "Computer": "PC-1",
+      "Provider": "DNS Client Events",
+      "EventId": 1014,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Проверка сети"
+    },
+    {
+      "RecordNo": 5,
+      "Time": "2026-03-01T10:01:15Z",
+      "Computer": "PC-1",
+      "Provider": "Kernel-Power",
+      "EventId": 41,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Питание"
+    },
+    {
+      "RecordNo": 6,
+      "Time": "2026-03-01T10:01:30Z",
+      "Computer": "PC-1",
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Остановка службы"
+    },
+    {
+      "RecordNo": 7,
+      "Time": "2026-03-01T10:02:00Z",
+      "Computer": "PC-2",
+      "Provider": "Display",
+      "EventId": 4101,
+      "Level": 1,
+      "Channel": "System",
+      "Message": "Сбой видеодрайвера"
+    },
+    {
+      "RecordNo": 8,
+      "Time": "2026-03-01T10:02:15Z",
+      "Computer": "PC-2",
+      "Provider": "Disk",
+      "EventId": 7,
+      "Level": 3,
+      "Channel": "System",
+      "Message": "Ошибка диска"
+    },
+    {
+      "RecordNo": 9,
+      "Time": "2026-03-01T10:02:30Z",
+      "Computer": "PC-2",
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Level": 4,
+      "Channel": "Application",
+      "Message": "Сбой приложения"
+    },
+    {
+      "RecordNo": 10,
+      "Time": "2026-03-01T10:03:00Z",
+      "Computer": "PC-2",
+      "Provider": "DNS Client Events",
+      "EventId": 1014,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Проверка сети"
+    },
+    {
+      "RecordNo": 11,
+      "Time": "2026-03-01T10:03:15Z",
+      "Computer": "PC-2",
+      "Provider": "Kernel-Power",
+      "EventId": 41,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Питание"
+    },
+    {
+      "RecordNo": 12,
+      "Time": "2026-03-01T10:03:30Z",
+      "Computer": "PC-2",
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Остановка службы"
+    },
+    {
+      "RecordNo": 13,
+      "Time": "2026-03-01T10:04:00Z",
+      "Computer": "PC-3",
+      "Provider": "Display",
+      "EventId": 4101,
+      "Level": 3,
+      "Channel": "System",
+      "Message": "Сбой видеодрайвера"
+    },
+    {
+      "RecordNo": 14,
+      "Time": "2026-03-01T10:04:15Z",
+      "Computer": "PC-3",
+      "Provider": "Disk",
+      "EventId": 7,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Ошибка диска"
+    },
+    {
+      "RecordNo": 15,
+      "Time": "2026-03-01T10:04:30Z",
+      "Computer": "PC-3",
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Level": 2,
+      "Channel": "Application",
+      "Message": "Сбой приложения"
+    },
+    {
+      "RecordNo": 16,
+      "Time": "2026-03-01T10:05:00Z",
+      "Computer": "PC-3",
+      "Provider": "DNS Client Events",
+      "EventId": 1014,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Проверка сети"
+    },
+    {
+      "RecordNo": 17,
+      "Time": "2026-03-01T10:05:15Z",
+      "Computer": "PC-3",
+      "Provider": "Kernel-Power",
+      "EventId": 41,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Питание"
+    },
+    {
+      "RecordNo": 18,
+      "Time": "2026-03-01T10:05:30Z",
+      "Computer": "PC-3",
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Level": 1,
+      "Channel": "System",
+      "Message": "Остановка службы"
+    },
+    {
+      "RecordNo": 19,
+      "Time": "2026-03-01T10:06:00Z",
+      "Computer": "PC-1",
+      "Provider": "Display",
+      "EventId": 4101,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Сбой видеодрайвера"
+    },
+    {
+      "RecordNo": 20,
+      "Time": "2026-03-01T10:06:15Z",
+      "Computer": "PC-1",
+      "Provider": "Disk",
+      "EventId": 7,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Ошибка диска"
+    },
+    {
+      "RecordNo": 21,
+      "Time": "2026-03-01T10:06:30Z",
+      "Computer": "PC-1",
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Level": 4,
+      "Channel": "Application",
+      "Message": "Сбой приложения"
+    },
+    {
+      "RecordNo": 22,
+      "Time": "2026-03-01T10:07:00Z",
+      "Computer": "PC-1",
+      "Provider": "DNS Client Events",
+      "EventId": 1014,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Проверка сети"
+    },
+    {
+      "RecordNo": 23,
+      "Time": "2026-03-01T10:07:15Z",
+      "Computer": "PC-1",
+      "Provider": "Kernel-Power",
+      "EventId": 41,
+      "Level": 1,
+      "Channel": "System",
+      "Message": "Питание"
+    },
+    {
+      "RecordNo": 24,
+      "Time": "2026-03-01T10:07:30Z",
+      "Computer": "PC-1",
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Level": 3,
+      "Channel": "System",
+      "Message": "Остановка службы"
+    },
+    {
+      "RecordNo": 25,
+      "Time": "2026-03-01T10:08:00Z",
+      "Computer": "PC-2",
+      "Provider": "Display",
+      "EventId": 4101,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Сбой видеодрайвера"
+    },
+    {
+      "RecordNo": 26,
+      "Time": "2026-03-01T10:08:15Z",
+      "Computer": "PC-2",
+      "Provider": "Disk",
+      "EventId": 7,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Ошибка диска"
+    },
+    {
+      "RecordNo": 27,
+      "Time": "2026-03-01T10:08:30Z",
+      "Computer": "PC-2",
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Level": 2,
+      "Channel": "Application",
+      "Message": "Сбой приложения"
+    },
+    {
+      "RecordNo": 28,
+      "Time": "2026-03-01T10:09:00Z",
+      "Computer": "PC-2",
+      "Provider": "DNS Client Events",
+      "EventId": 1014,
+      "Level": 1,
+      "Channel": "System",
+      "Message": "Проверка сети"
+    },
+    {
+      "RecordNo": 29,
+      "Time": "2026-03-01T10:09:15Z",
+      "Computer": "PC-2",
+      "Provider": "Kernel-Power",
+      "EventId": 41,
+      "Level": 3,
+      "Channel": "System",
+      "Message": "Питание"
+    },
+    {
+      "RecordNo": 30,
+      "Time": "2026-03-01T10:09:30Z",
+      "Computer": "PC-2",
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Остановка службы"
+    },
+    {
+      "RecordNo": 31,
+      "Time": "2026-03-01T10:10:00Z",
+      "Computer": "PC-3",
+      "Provider": "Display",
+      "EventId": 4101,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Сбой видеодрайвера"
+    },
+    {
+      "RecordNo": 32,
+      "Time": "2026-03-01T10:10:15Z",
+      "Computer": "PC-3",
+      "Provider": "Disk",
+      "EventId": 7,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Ошибка диска"
+    },
+    {
+      "RecordNo": 33,
+      "Time": "2026-03-01T10:10:30Z",
+      "Computer": "PC-3",
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Level": 1,
+      "Channel": "Application",
+      "Message": "Сбой приложения"
+    },
+    {
+      "RecordNo": 34,
+      "Time": "2026-03-01T10:11:00Z",
+      "Computer": "PC-3",
+      "Provider": "DNS Client Events",
+      "EventId": 1014,
+      "Level": 3,
+      "Channel": "System",
+      "Message": "Проверка сети"
+    },
+    {
+      "RecordNo": 35,
+      "Time": "2026-03-01T10:11:15Z",
+      "Computer": "PC-3",
+      "Provider": "Kernel-Power",
+      "EventId": 41,
+      "Level": 4,
+      "Channel": "System",
+      "Message": "Питание"
+    },
+    {
+      "RecordNo": 36,
+      "Time": "2026-03-01T10:11:30Z",
+      "Computer": "PC-3",
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Level": 2,
+      "Channel": "System",
+      "Message": "Остановка службы"
+    }
+  ]
+}
