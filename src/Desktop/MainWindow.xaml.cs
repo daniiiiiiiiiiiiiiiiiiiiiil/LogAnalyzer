@@ -85,7 +85,8 @@ public partial class MainWindow : Window
     private void OpenDraft(Workspace db, long id)
     {
         current = db.Get(id);
-        Term.Clear();
+        ClearFilters();
+        SwitchView(false);
         Period.Text = $"{current.Name}   •   [{current.From:O}, {current.To:O})";
         LoadRows(db);
         SessionsPage.Visibility = Visibility.Collapsed;
@@ -102,10 +103,12 @@ public partial class MainWindow : Window
 
     private void LoadRows(Workspace db, string prefix = "")
     {
-        var rows = db.Events(current.Id, Term.Text);
+        var selection = Filters().Apply(db, current.Id);
+        var rows = selection.Rows;
+        if (Charts.IsVisible) Draw(selection.Summary());
         Rows.ItemsSource = rows;
         ResetEditor();
-        Status.Text = prefix + (rows.Count == 0 ? "По заданным условиям записей нет." : $"Записей: {rows.Count}");
+        Status.Text = prefix + (rows.Length == 0 ? "Найдено 0 записей. Измените условия или сбросьте фильтры." : $"Записей: {rows.Length}");
     }
 
     private void Filter(object sender, RoutedEventArgs e) => Run(db => LoadRows(db));
@@ -152,7 +155,6 @@ public partial class MainWindow : Window
             Description.Text.Length == 0 ? null : Description.Text, old?.WindowsRecordId);
         if (old == null) db.Add(current.Id, row);
         else db.Edit(current.Id, row);
-        Term.Clear();
         LoadRows(db, "Запись сохранена. ");
     });
 
