@@ -2,9 +2,18 @@
 
 Локальный анализатор журналов Windows. Классифицирует события, выявляет повторяющиеся ошибки и минутные всплески, сохраняет отчёт со ссылками на исходные записи. Данные остаются на компьютере.
 
-## Быстрый старт
+## Запуск в Visual Studio 2022
 
-C# и .NET 10, WPF, Microsoft.Data.Sqlite, System.Diagnostics.EventLog и System.Text.Json. Для сборки установите SDK .NET 10. На Windows 10/11 x64 из корня репозитория выполните:
+1. В Visual Studio Installer обновите Visual Studio 2022 до версии 17.14 и установите рабочую нагрузку «Разработка классических приложений .NET». Можно импортировать файл `.vsconfig` из корня проекта.
+2. Установите [SDK .NET 9 x64](https://dotnet.microsoft.com/download/dotnet/9.0) серии 9.0.3xx. В корне ветки `dotnet9` команда `dotnet --version` должна показать 9.0.3xx. Файл `global.json` выбирает последний установленный патч этой серии. SDK .NET 10 можно оставить установленным.
+3. Откройте `LogAnalyzer.sln`, дождитесь восстановления пакетов NuGet. В обозревателе решений нажмите правой кнопкой на **Desktop** и выберите «Назначить запускаемым проектом».
+4. Выберите Debug и Any CPU, нажмите F5. Для проверки введите название сеанса и импортируйте `samples/analytics.json`. Проект LogAnalyzer запускает консольную версию.
+
+Поддержка .NET 9 [завершилась 10 ноября 2026 года](https://dotnet.microsoft.com/platform/support/policy/dotnet-core). Эта ветка предназначена для совместимости с Visual Studio 2022.
+
+## Быстрый старт из терминала
+
+C# и .NET 9, WPF, Microsoft.Data.Sqlite, System.Diagnostics.EventLog и System.Text.Json. Для сборки установите SDK .NET 9. На Windows 10/11 x64 из корня репозитория выполните:
 
 ```powershell
 dotnet restore
@@ -141,4 +150,4 @@ python -m unittest discover -s tests -v
 dotnet publish src/Desktop -c Release -r win-x64 --self-contained false
 ```
 
-Для запуска Desktop.exe установите .NET 10 Desktop Runtime x64 и сохраните всю папку publish. Протокол и ограничения проверки приведены в TEST_REPORT.md.
+Для запуска Desktop.exe установите .NET 9 Desktop Runtime x64 и сохраните всю папку publish. Протокол и ограничения проверки приведены в TEST_REPORT.md.

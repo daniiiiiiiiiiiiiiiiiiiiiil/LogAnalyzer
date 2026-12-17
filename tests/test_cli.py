@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DLL = ROOT / 'src/LogAnalyzer/bin/Debug/net10.0/LogAnalyzer.dll'
+DLL = ROOT / 'src/LogAnalyzer/bin/Debug/net9.0/LogAnalyzer.dll'
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
