@@ -10,6 +10,8 @@ public static class WorkspaceCommands
             ? id : throw new ArgumentException("Нужен положительный номер сеанса");
         switch (args)
         {
+            case ["export", _, var mode, var target, .. var exportOptions]:
+                return new { Count = store.Export(Id(), mode, target, EventFilter.Parse(exportOptions)) };
             case ["search", _, .. var options]: return EventFilter.Parse(options).Apply(store, Id());
             case ["stats", _, .. var filters]: return EventFilter.Parse(filters).Apply(store, Id()).Summary();
             case ["history", ..] when args.Length <= 3:
