@@ -5,6 +5,18 @@ public record AuditRow(long Id, string Time, string Action, string Entity, strin
 
 public sealed partial class Workspace
 {
+    // A rejected change has no committed trigger, so record it after rollback.
+    private void Change(string action, string entity, string key, Action operation)
+    {
+        try { operation(); }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException)
+        {
+            Execute("INSERT INTO audit(action,entity,object_id,result) VALUES($0,$1,$2,'Ошибка')",
+                action, entity, key);
+            throw;
+        }
+    }
+
     // Mutations use triggers inside the original transaction. File operations run outside it.
     private T Track<T>(long id, string action, Func<T> operation)
     {

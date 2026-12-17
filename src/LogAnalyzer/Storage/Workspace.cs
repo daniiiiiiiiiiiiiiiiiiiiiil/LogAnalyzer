@@ -67,6 +67,13 @@ public sealed partial class Workspace : IDisposable
 
     public long Create(string name, Batch batch)
     {
+        long id = 0;
+        Change("Создание", "Сеанс", "не присвоен", () => id = InsertDraft(name, batch));
+        return id;
+    }
+
+    private long InsertDraft(string name, Batch batch)
+    {
         if (batch.From >= batch.To) throw new ArgumentException("Начало должно предшествовать концу");
         using var tx = db.BeginTransaction();
         transaction = tx;
@@ -99,11 +106,16 @@ public sealed partial class Workspace : IDisposable
 
     public Draft Get(long id) => ReadSessions("", id).SingleOrDefault()
         ?? throw new KeyNotFoundException("Сеанс не найден");
-    public void Rename(long id, string name) => Execute("UPDATE draft SET name=$0 WHERE id=$1", Title(name), id);
-    public void Remove(long id) => Execute("DELETE FROM draft WHERE id=$0", id);
+    public void Rename(long id, string name) =>
+        Change("Изменение", "Сеанс", id.ToString(), () =>
+            Execute("UPDATE draft SET name=$0 WHERE id=$1", Title(name), id));
+    public void Remove(long id) =>
+        Change("Удаление", "Сеанс", id.ToString(), () => Execute("DELETE FROM draft WHERE id=$0", id));
 
-    public void Add(long id, RawEvent row) => Write(Get(id), row, false);
-    public void Edit(long id, RawEvent row) => Write(Get(id), row, true);
+    public void Add(long id, RawEvent row) =>
+        Change("Создание", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, false));
+    public void Edit(long id, RawEvent row) =>
+        Change("Изменение", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, true));
 
     private void Write(Draft draft, RawEvent row, bool edit)
     {
@@ -116,7 +128,8 @@ public sealed partial class Workspace : IDisposable
     }
 
     public void Delete(long id, long number) =>
-        Execute("DELETE FROM entry WHERE draft_id=$0 AND number=$1", id, number);
+        Change("Удаление", "Событие", $"{id}/{number}", () =>
+            Execute("DELETE FROM entry WHERE draft_id=$0 AND number=$1", id, number));
 
     public List<RawEvent> Events(long id, string term = "", int? level = null) =>
         ReadEvents(id, term, level, null);
