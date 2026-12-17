@@ -6,7 +6,7 @@ namespace LogAnalyzer;
 public record Draft(long Id, string Name, DateTimeOffset From, DateTimeOffset To);
 
 // A draft is one editable stream. Published reports remain independent snapshots.
-public sealed class Workspace : IDisposable
+public sealed partial class Workspace : IDisposable
 {
     private readonly SqliteConnection db;
 
@@ -25,20 +25,9 @@ public sealed class Workspace : IDisposable
             using var check = Command("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='analysis_session'");
             if ((long)check.ExecuteScalar()! != 0)
                 throw new ArgumentException("Выберите рабочую базу вместо готового отчёта");
-            using var schema = Command("""
-                CREATE TABLE IF NOT EXISTS draft(
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL UNIQUE COLLATE TITLE CHECK(length(trim(name)) BETWEEN 1 AND 100),
-                    from_utc TEXT NOT NULL, to_utc TEXT NOT NULL CHECK(from_utc < to_utc));
-                CREATE TABLE IF NOT EXISTS entry(
-                    draft_id INTEGER NOT NULL REFERENCES draft(id) ON DELETE CASCADE,
-                    number INTEGER NOT NULL CHECK(number > 0),
-                    payload TEXT NOT NULL CHECK(json_valid(payload)
-                        AND json_extract(payload,'$.RecordNo') IS number
-                        AND json_extract(payload,'$.EventId') BETWEEN 0 AND 65535
-                        AND json_extract(payload,'$.Level') BETWEEN 0 AND 255),
-                    PRIMARY KEY(draft_id,number));
-                """);
+            using var script = new StreamReader(typeof(Workspace).Assembly
+                .GetManifestResourceStream("LogAnalyzer.Storage.workspace.sql")!);
+            using var schema = Command(script.ReadToEnd());
             schema.ExecuteNonQuery();
             tx.Commit();
             transaction = null;
@@ -154,6 +143,7 @@ public sealed class Workspace : IDisposable
     {
         var draft = Get(id);
         var session = new AnalysisSession(id, DateTimeOffset.UtcNow, draft.From, draft.To);
-        return Report.Analyze(new DataSource(1, session, "DRAFT", draft.Name), Events(id), output);
+        return Track(id, "Анализ", () => Report.Analyze(
+            new DataSource(1, session, "DRAFT", draft.Name), Events(id), output));
     }
 }

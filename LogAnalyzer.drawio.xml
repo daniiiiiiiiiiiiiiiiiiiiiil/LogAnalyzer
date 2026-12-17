@@ -338,7 +338,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="work" name="03  Рабочая база">
-    <mxGraphModel pageWidth="1080" pageHeight="600">
+    <mxGraphModel pageWidth="1080" pageHeight="900">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -356,6 +356,9 @@
         </mxCell>
         <mxCell id="raw" parent="1" vertex="1" value="RawEvent   /   RecordNo, Time, Computer, Provider, EventId, Level, Channel, Message?, WindowsRecordId?&#10;&#10;При анализе все события сеанса проходят классификацию и поиск аномалий. Результат сохраняется в отдельной базе по схеме листа 01. Удаление сеанса не затрагивает сохранённые отчёты." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
           <mxGeometry as="geometry" x="40" y="390" width="1000" height="140" />
+        </mxCell>
+        <mxCell id="audit" parent="1" vertex="1" value="Журнал действий   /   audit     •     записи сохраняются после удаления объекта&#10;&#10;PK  id INTEGER     •     at_utc TEXT     •     action TEXT     •     entity TEXT     •     object_id TEXT     •     result TEXT&#10;old_value TEXT ?     •     new_value TEXT ?&#10;&#10;Триггеры draft и entry записывают изменения. Анализ и экспорт фиксирует приложение.&#10;object_id = id сеанса или пара сеанс/номер события. Историческая ссылка без внешнего ключа." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
+          <mxGeometry as="geometry" x="40" y="570" width="1000" height="240" />
         </mxCell>
       </root>
     </mxGraphModel>

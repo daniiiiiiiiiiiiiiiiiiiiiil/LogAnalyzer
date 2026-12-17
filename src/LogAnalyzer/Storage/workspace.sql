@@ -1,0 +1,55 @@
+CREATE TABLE IF NOT EXISTS draft(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE TITLE CHECK(length(trim(name)) BETWEEN 1 AND 100),
+    from_utc TEXT NOT NULL, to_utc TEXT NOT NULL CHECK(from_utc < to_utc));
+CREATE TABLE IF NOT EXISTS entry(
+    draft_id INTEGER NOT NULL REFERENCES draft(id) ON DELETE CASCADE,
+    number INTEGER NOT NULL CHECK(number > 0),
+    payload TEXT NOT NULL CHECK(json_valid(payload)
+        AND json_extract(payload,'$.RecordNo') IS number
+        AND json_extract(payload,'$.EventId') BETWEEN 0 AND 65535
+        AND json_extract(payload,'$.Level') BETWEEN 0 AND 255),
+    PRIMARY KEY(draft_id,number));
+
+CREATE TABLE IF NOT EXISTS audit(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    action TEXT NOT NULL, entity TEXT NOT NULL, object_id TEXT NOT NULL,
+    result TEXT NOT NULL DEFAULT 'Успех', old_value TEXT, new_value TEXT);
+CREATE INDEX IF NOT EXISTS audit_object ON audit(entity,object_id);
+
+CREATE TRIGGER IF NOT EXISTS log_draft_insert AFTER INSERT ON draft
+BEGIN
+    INSERT INTO audit(action,entity,object_id,old_value,new_value)
+    VALUES('Создание','Сеанс',NEW.id,NULL,json_object('Name',NEW.name,'From',NEW.from_utc,'To',NEW.to_utc));
+END;
+
+CREATE TRIGGER IF NOT EXISTS log_draft_update AFTER UPDATE ON draft
+BEGIN
+    INSERT INTO audit(action,entity,object_id,old_value,new_value)
+    VALUES('Изменение','Сеанс',NEW.id,json_object('Name',OLD.name,'From',OLD.from_utc,'To',OLD.to_utc),json_object('Name',NEW.name,'From',NEW.from_utc,'To',NEW.to_utc));
+END;
+
+CREATE TRIGGER IF NOT EXISTS log_draft_delete AFTER DELETE ON draft
+BEGIN
+    INSERT INTO audit(action,entity,object_id,old_value,new_value)
+    VALUES('Удаление','Сеанс',OLD.id,json_object('Name',OLD.name,'From',OLD.from_utc,'To',OLD.to_utc),NULL);
+END;
+
+CREATE TRIGGER IF NOT EXISTS log_entry_insert AFTER INSERT ON entry
+BEGIN
+    INSERT INTO audit(action,entity,object_id,old_value,new_value)
+    VALUES('Создание','Событие',NEW.draft_id || '/' || NEW.number,NULL,NEW.payload);
+END;
+
+CREATE TRIGGER IF NOT EXISTS log_entry_update AFTER UPDATE ON entry
+BEGIN
+    INSERT INTO audit(action,entity,object_id,old_value,new_value)
+    VALUES('Изменение','Событие',NEW.draft_id || '/' || NEW.number,OLD.payload,NEW.payload);
+END;
+
+CREATE TRIGGER IF NOT EXISTS log_entry_delete AFTER DELETE ON entry
+BEGIN
+    INSERT INTO audit(action,entity,object_id,old_value,new_value)
+    VALUES('Удаление','Событие',OLD.draft_id || '/' || OLD.number,OLD.payload,NULL);
+END;

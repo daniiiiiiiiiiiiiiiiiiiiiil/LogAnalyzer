@@ -10,6 +10,8 @@ public static class WorkspaceCommands
             ? id : throw new ArgumentException("Нужен положительный номер сеанса");
         switch (args)
         {
+            case ["history", ..] when args.Length <= 3:
+                return store.History(args.ElementAtOrDefault(1) ?? "", args.ElementAtOrDefault(2) ?? "");
             case ["import", var title, var file]: return store.Create(title, Input.ReadJson(file));
             case ["list", ..] when args.Length <= 2: return store.Sessions(args.ElementAtOrDefault(1) ?? "");
             case ["get", _]: return store.Get(Id());
