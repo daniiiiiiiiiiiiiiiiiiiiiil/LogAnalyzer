@@ -79,3 +79,7 @@ Linux x64, SDK .NET 10.0.405. Сборка решения Debug без ошиб�
 ## Ветка dotnet9
 
 Linux x64, SDK 9.0.321. Сборка LogAnalyzer.sln в Debug без предупреждений и ошибок. Все 30 тестов прошли за 14,450 с на net9.0. Публикация WPF в Release для win-x64 успешна. Запуск Visual Studio 2022 и окон WPF на Windows не проверялся.
+
+## Проверка UTF-8
+
+.NET 9, Linux. 31 из 31 успешно, включая test_utf8_output_and_errors. В принудительной ASCII-локали без UTF-8 Python не смог передать не-ASCII аргументы в 7 тестах. Повтор с python3 -X utf8 прошёл 31 из 31. Кросс-публикация win-x64 успешна. Запуск тестов на Windows не проверялся.

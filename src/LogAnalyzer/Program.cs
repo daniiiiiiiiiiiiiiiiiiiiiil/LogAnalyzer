@@ -1,6 +1,9 @@
 using LogAnalyzer;
 using System.Text.Json;
 
+// Use the same encoding for JSON and diagnostics regardless of the Windows code page.
+Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+
 static object Run(Batch batch, string path, string name, string search = "")
 {
     var session = new AnalysisSession(1, DateTimeOffset.UtcNow, batch.From, batch.To);

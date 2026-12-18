@@ -146,7 +146,7 @@ ORDER BY a.anomaly_id, e.occurred_utc;
 
 ```powershell
 dotnet build
-python -m unittest discover -s tests -v
+python -X utf8 -m unittest discover -s tests -v
 dotnet publish src/Desktop -c Release -r win-x64 --self-contained false
 ```
 
