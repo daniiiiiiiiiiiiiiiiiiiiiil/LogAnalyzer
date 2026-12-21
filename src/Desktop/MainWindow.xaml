@@ -72,6 +72,14 @@
     </WrapPanel>
     <TextBlock x:Name="Period" DockPanel.Dock="Top" Margin="4,4" TextTrimming="CharacterEllipsis"/>
     <WrapPanel DockPanel.Dock="Top">
+     <TextBlock Text="Имя фильтра" VerticalAlignment="Center" Margin="4"/>
+     <ComboBox x:Name="Preset" IsEditable="True" IsTextSearchEnabled="False" Width="250"
+               VerticalContentAlignment="Center" Margin="4" ToolTip="Введите новое имя или выберите сохранённый фильтр"/>
+     <Button Content="Сохранить фильтр" Click="SavePreset"/>
+     <Button Content="Загрузить и применить" Click="LoadPreset"/>
+     <Button Content="Удалить фильтр" Click="DeletePreset"/>
+    </WrapPanel>
+    <WrapPanel DockPanel.Dock="Top">
      <StackPanel><TextBlock Text="Поиск по полям"/><TextBox x:Name="Term" Width="218"/></StackPanel>
      <StackPanel><TextBlock Text="ПК"/><TextBox x:Name="PcFilter" Width="120"/></StackPanel>
      <StackPanel><TextBlock Text="Поставщик"/><TextBox x:Name="SourceFilter" Width="155"/></StackPanel>

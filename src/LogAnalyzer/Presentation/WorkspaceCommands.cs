@@ -8,12 +8,20 @@ public static class WorkspaceCommands
         using var store = new Workspace(path);
         long Id() => long.TryParse(args[1], out var id) && id > 0
             ? id : throw new ArgumentException("Нужен положительный номер сеанса");
+        EventFilter Resolve(string[] options) =>
+            options is [var item] && item.StartsWith("preset=", StringComparison.Ordinal)
+                ? store.LoadFilter(item["preset=".Length..]) : EventFilter.Parse(options);
         switch (args)
         {
+            case ["filters"]: return store.FilterNames();
+            case ["save-filter" or "update-filter", _, var titleFilter, .. var fields]:
+                store.SaveFilter(Id(), titleFilter, EventFilter.Parse(fields), args[0] == "update-filter");
+                break;
+            case ["delete-filter", var preset]: store.DeleteFilter(preset); break;
             case ["export", _, var mode, var target, .. var exportOptions]:
-                return new { Count = store.Export(Id(), mode, target, EventFilter.Parse(exportOptions)) };
-            case ["search", _, .. var options]: return EventFilter.Parse(options).Apply(store, Id());
-            case ["stats", _, .. var filters]: return EventFilter.Parse(filters).Apply(store, Id()).Summary();
+                return new { Count = store.Export(Id(), mode, target, Resolve(exportOptions)) };
+            case ["search", _, .. var options]: return Resolve(options).Apply(store, Id());
+            case ["stats", _, .. var filters]: return Resolve(filters).Apply(store, Id()).Summary();
             case ["history", ..] when args.Length <= 3:
                 return store.History(args.ElementAtOrDefault(1) ?? "", args.ElementAtOrDefault(2) ?? "");
             case ["import", var title, var file]: return store.Create(title, Input.ReadJson(file));

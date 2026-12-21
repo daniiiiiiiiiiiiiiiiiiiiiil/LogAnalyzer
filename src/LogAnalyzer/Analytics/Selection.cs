@@ -31,15 +31,24 @@ public record EventFilter(string Text = "", string Computer = "", string Provide
         (Text == "" || new[] { e.Message, e.Computer, e.Provider, e.Channel, e.EventId.ToString() }
             .Any(s => s?.Contains(Text, StringComparison.OrdinalIgnoreCase) == true));
 
-    public Selection Apply(Workspace store, long id)
+    public void Validate(Draft draft)
     {
         if (Level is < 0 or > 255 || Code is < 0 or > 65535)
             throw new ArgumentException("Уровень 0–255, код события 0–65535.");
-        var draft = store.Get(id);
+        if (Sort is not ("time" or "number" or "level" or "code" or "provider" or "pc"))
+            throw new ArgumentException("Неизвестное поле сортировки");
         var start = From ?? draft.From;
         var end = To ?? draft.To;
         if (start >= end || start < draft.From || end > draft.To)
             throw new ArgumentException("Период должен лежать внутри сеанса. Начало должно быть раньше конца.");
+    }
+
+    public Selection Apply(Workspace store, long id)
+    {
+        var draft = store.Get(id);
+        Validate(draft);
+        var start = From ?? draft.From;
+        var end = To ?? draft.To;
         var rows = store.Events(id, level: Level).Where(Matches);
         IOrderedEnumerable<RawEvent> Order<T>(Func<RawEvent,T> key, IComparer<T>? comparer = null) =>
             Descending ? rows.OrderByDescending(key, comparer) : rows.OrderBy(key, comparer);

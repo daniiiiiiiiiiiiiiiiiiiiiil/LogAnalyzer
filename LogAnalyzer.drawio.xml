@@ -338,7 +338,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="work" name="03  Рабочая база">
-    <mxGraphModel pageWidth="1080" pageHeight="900">
+    <mxGraphModel pageWidth="1080" pageHeight="1080">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -359,6 +359,9 @@
         </mxCell>
         <mxCell id="audit" parent="1" vertex="1" value="Журнал действий   /   audit     •     записи сохраняются после удаления объекта&#10;&#10;PK  id INTEGER     •     at_utc TEXT     •     action TEXT     •     entity TEXT     •     object_id TEXT     •     result TEXT&#10;old_value TEXT ?     •     new_value TEXT ?&#10;&#10;Триггеры draft и entry записывают изменения. Анализ и экспорт фиксирует приложение.&#10;object_id = id сеанса или пара сеанс/номер события. Историческая ссылка без внешнего ключа." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
           <mxGeometry as="geometry" x="40" y="570" width="1000" height="240" />
+        </mxCell>
+        <mxCell id="saved_filter" parent="1" vertex="1" value="Сохранённый фильтр  /  saved_filter&#10;&#10;PK  name TEXT (1–80 символов, без учёта регистра)     •     settings TEXT (JSON EventFilter)&#10;Наборы общие для всех сеансов рабочей базы. События в фильтре не сохраняются." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
+          <mxGeometry as="geometry" x="40" y="850" width="1000" height="170" />
         </mxCell>
       </root>
     </mxGraphModel>
