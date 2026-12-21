@@ -31,7 +31,7 @@ class Analyzer(unittest.TestCase):
         self.db = self.folder / 'result.db'
 
     def cli(self, *args, fail=False):
-        result = subprocess.run(['dotnet', DLL, *args], cwd=self.folder, capture_output=True, timeout=20)
+        result = subprocess.run(['dotnet', DLL, *args], cwd=self.folder, capture_output=True, encoding='utf-8', timeout=20)
         if fail:
             self.assertEqual(result.returncode, 1)
             self.assertTrue(result.stderr)

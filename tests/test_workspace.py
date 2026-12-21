@@ -22,7 +22,7 @@ class WorkspaceTests(unittest.TestCase):
 
     def work(self, *args, error=None):
         result = subprocess.run(['dotnet', DLL, 'work', self.db, *map(str, args)],
-                                cwd=self.folder, capture_output=True, text=True, timeout=20)
+                                cwd=self.folder, capture_output=True, encoding='utf-8', timeout=20)
         if error:
             self.assertEqual(result.returncode, 1)
             self.assertIn(error, result.stderr)
@@ -94,3 +94,9 @@ class WorkspaceTests(unittest.TestCase):
         self.work('events', first, '', 256, error='Уровень')
         self.work('remove', first)
         self.assertEqual(len(self.work('events', second)), 1)
+
+    def test_utf8_output_and_errors(self):
+        title = 'Сеанс №1 — проверка 🧪'
+        key = self.work('import', title, self.write(batch(0)))
+        self.assertEqual(self.work('get', key)['Name'], title)
+        self.work('import', 'Другой', self.write(batch(3600)), error='Время вне периода сеанса')
