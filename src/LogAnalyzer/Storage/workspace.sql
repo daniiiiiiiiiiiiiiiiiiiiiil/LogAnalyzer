@@ -53,3 +53,7 @@ BEGIN
     INSERT INTO audit(action,entity,object_id,old_value,new_value)
     VALUES('Удаление','Событие',OLD.draft_id || '/' || OLD.number,OLD.payload,NULL);
 END;
+
+CREATE TABLE IF NOT EXISTS saved_filter(
+    name TEXT PRIMARY KEY COLLATE TITLE NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 80),
+    settings TEXT NOT NULL CHECK(json_valid(settings)));

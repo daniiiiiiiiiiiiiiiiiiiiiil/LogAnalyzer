@@ -18,6 +18,7 @@ public partial class MainWindow
 
     private void ClearFilters()
     {
+        Preset.Text = "";
         foreach (var box in new[] { Term, PcFilter, SourceFilter, CodeFilter, LevelFilter }) box.Clear();
         FromBox.Text = current.From.ToString("O");
         ToBox.Text = current.To.ToString("O");

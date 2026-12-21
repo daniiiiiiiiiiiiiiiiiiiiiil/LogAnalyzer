@@ -109,3 +109,31 @@ class Dashboard(unittest.TestCase):
         self.assertEqual([x['Result'] for x in changes], ['Успех', 'Ошибка'])
         self.assertEqual(json.loads(changes[0]['Before'])['Name'], 'Тест')
         self.assertEqual(json.loads(changes[0]['After'])['Name'], 'Новый')
+
+    def test_preset_restart_and_export(self):
+        args = ['text=Сбой', 'pc=PC-1', 'provider=Display', 'code=4101',
+                'sort=time', 'order=desc']
+        self.run_cli('save-filter', '1', ' Драйвер ', *args)
+        self.assertEqual(self.run_cli('filters'), ['Драйвер'])
+        self.assertEqual(self.run_cli('search', '1', 'preset=драйвер'),
+                         self.run_cli('search', '1', *args))
+        self.run_cli('export', '1', 'view', 'filtered.csv', 'preset=Драйвер')
+        self.assertEqual([r[0] for r in self.csv('filtered.csv')[1:]], ['19', '1'])
+        self.run_cli('save-filter', '1', 'ДРАЙВЕР', 'level=1', fail=True)
+        self.run_cli('update-filter', '1', 'Драйвер', 'level=1')
+        self.assertEqual(self.run_cli('stats', '1', 'preset=Драйвер')['Metrics']['Всего'], 6)
+        self.run_cli('delete-filter', 'Драйвер')
+        self.assertEqual(self.run_cli('filters'), [])
+        self.run_cli('search', '1', 'preset=Драйвер', fail=True)
+
+    def test_preset_period_and_validation(self):
+        self.run_cli('save-filter', '1', ' ', fail=True)
+        self.run_cli('save-filter', '1', 'bad', 'level=256', fail=True)
+        self.run_cli('save-filter', '1', 'all', 'provider=Display')
+        self.run_cli('save-filter', '1', 'minute', 'from=2026-03-01T10:01:00Z',
+                     'to=2026-03-01T10:02:00Z')
+        self.assertEqual(len(self.run_cli('search', '1', 'preset=minute')['Rows']), 3)
+        self.run_cli('import', 'Другой', ROOT / 'samples/input.json')
+        self.assertEqual(len(self.run_cli('search', '2', 'preset=all')['Rows']), 1)
+        self.run_cli('stats', '2', 'preset=minute', fail=True)
+        self.run_cli('search', '1', 'preset=all', 'level=1', fail=True)

@@ -85,6 +85,7 @@ public partial class MainWindow : Window
     private void OpenDraft(Workspace db, long id)
     {
         current = db.Get(id);
+        RefreshPresets(db);
         ClearFilters();
         SwitchView(false);
         Period.Text = $"{current.Name}   •   [{current.From:O}, {current.To:O})";
