@@ -271,7 +271,7 @@
         <mxCell id="find2" parent="find" value="Одна версия правила на результат" vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#EDF2F7;strokeColor=none;">
           <mxGeometry as="geometry" x="0" y="114" width="360" height="36" />
         </mxCell>
-        <mxCell id="find3" parent="find" value="Фильтры не меняют состав" vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#F7F9FC;strokeColor=none;">
+        <mxCell id="find3" parent="find" value="Анализ текущей выборки" vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#F7F9FC;strokeColor=none;">
           <mxGeometry as="geometry" x="0" y="150" width="360" height="36" />
         </mxCell>
         <mxCell id="detail" parent="1" value="События аномалии" vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#FFFFFF;fillColor=#65469B;strokeColor=none;verticalAlign=top;spacingTop=9;container=1;">
@@ -325,20 +325,20 @@
         <mxCell id="k1" parent="1" value="Серия" vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=16;fontStyle=1;fontColor=#FFFFFF;fillColor=#65469B;strokeColor=none;">
           <mxGeometry as="geometry" x="40" y="784" width="190" height="58" />
         </mxCell>
-        <mxCell id="v1" parent="1" value="От 5 одинаковых ошибок за 60 секунд на одном ПК. Для серии observed_value хранит число ошибок, границы задают первая и последняя записи." vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#F1F5F9;strokeColor=none;">
+        <mxCell id="v1" parent="1" value="По умолчанию. От 5 одинаковых ошибок за 60 секунд на одном ПК. Для серии observed_value хранит число ошибок, границы задают первая и последняя записи." vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#F1F5F9;strokeColor=none;">
           <mxGeometry as="geometry" x="230" y="784" width="1170" height="58" />
         </mxCell>
         <mxCell id="k2" parent="1" value="Всплеск" vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=16;fontStyle=1;fontColor=#FFFFFF;fillColor=#65469B;strokeColor=none;">
           <mxGeometry as="geometry" x="40" y="848" width="190" height="58" />
         </mxCell>
-        <mxCell id="v2" parent="1" value="От 10 ошибок за минуту и Z ≥ 3. Для всплеска observed_value хранит Z. Нужны 30 полных предыдущих минут и ненулевое стандартное отклонение." vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#F1F5F9;strokeColor=none;">
+        <mxCell id="v2" parent="1" value="По умолчанию. От 10 ошибок за минуту и Z ≥ 3. Для всплеска observed_value хранит Z. Нужны 30 полных предыдущих минут и ненулевое стандартное отклонение." vertex="1" style="rectangle;whiteSpace=wrap;align=left;spacingLeft=12;fontFamily=Arial;fontSize=15;fontStyle=0;fontColor=#183450;fillColor=#F1F5F9;strokeColor=none;">
           <mxGeometry as="geometry" x="230" y="848" width="1170" height="58" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="work" name="03  Рабочая база">
-    <mxGraphModel pageWidth="1080" pageHeight="1080">
+    <mxGraphModel pageWidth="1080" pageHeight="1380">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -360,8 +360,11 @@
         <mxCell id="audit" parent="1" vertex="1" value="Журнал действий   /   audit     •     записи сохраняются после удаления объекта&#10;&#10;PK  id INTEGER     •     at_utc TEXT     •     action TEXT     •     entity TEXT     •     object_id TEXT     •     result TEXT&#10;old_value TEXT ?     •     new_value TEXT ?&#10;&#10;Триггеры draft и entry записывают изменения. Анализ и экспорт фиксирует приложение.&#10;object_id = id сеанса или пара сеанс/номер события. Историческая ссылка без внешнего ключа." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
           <mxGeometry as="geometry" x="40" y="570" width="1000" height="240" />
         </mxCell>
-        <mxCell id="saved_filter" parent="1" vertex="1" value="Сохранённый фильтр  /  saved_filter&#10;&#10;PK  name TEXT (1–80 символов, без учёта регистра)     •     settings TEXT (JSON EventFilter)&#10;Наборы общие для всех сеансов рабочей базы. События в фильтре не сохраняются." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
+        <mxCell id="saved_filter" parent="1" vertex="1" value="Профиль анализа  /  saved_filter&#10;&#10;PK  name TEXT (1–80 символов, без учёта регистра)   •   settings TEXT (JSON AnalysisProfile)&#10;Version, Filter (условия и сортировка), Detection (Count, Seconds, HistoryMinutes, Minimum, Z).&#10;Профиль доступен для всех сеансов этой базы." style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
           <mxGeometry as="geometry" x="40" y="850" width="1000" height="170" />
+        </mxCell>
+        <mxCell id="analysis_run" parent="1" vertex="1" style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;" value="История запусков  /  analysis_run&#10;&#10;PK  id INTEGER   •   started_utc TEXT   •   finished_utc TEXT ?   •   status TEXT&#10;draft_id INTEGER   •   draft_name TEXT   •   profile_name TEXT ?   •   report_path TEXT&#10;settings TEXT (JSON)   •   result TEXT (JSON) ?   •   error TEXT ?&#10;&#10;Снимок без внешних ключей. Удаление сеанса или профиля не изменяет историю.&#10;Результат включает сводку и все аномалии. Связи с событиями хранятся в файле отчёта.">
+          <mxGeometry as="geometry" x="40" y="1060" width="1000" height="270" />
         </mxCell>
       </root>
     </mxGraphModel>
