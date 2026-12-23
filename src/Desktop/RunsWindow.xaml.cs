@@ -18,10 +18,28 @@ public partial class RunsWindow : Window
         if (runs.Count > 0) List.SelectedIndex = 0;
     }
 
+    private void OpenSnapshot(object sender, RoutedEventArgs e)
+    {
+        if (List.SelectedItem is not RunInfo row) return;
+        try
+        {
+            long? finding = (FindingBox.SelectedItem as ComboBoxItem)?.Tag as long?;
+            MainWindow.ViewRows(this, $"Отчёт №{row.Id} · {FindingBox.Text}", store.ReportEvents(row.Id, finding));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or Microsoft.Data.Sqlite.SqliteException
+            or ArgumentException or KeyNotFoundException or FormatException or InvalidCastException)
+        {
+            MessageBox.Show(this, ex.Message, "Не удалось открыть отчёт");
+        }
+    }
+
     private void SelectRun(object sender, SelectionChangedEventArgs e)
     {
         if (List.SelectedItem is not RunInfo row) return;
         var detail = store.Details(row.Id);
+        FindingBox.Items.Clear();
+        FindingBox.Items.Add("Все события");
+        FindingBox.SelectedIndex = 0;
         var f = detail.Settings.Filter;
         var d = detail.Settings.Detection;
         var text = new StringBuilder()
@@ -40,7 +58,10 @@ public partial class RunsWindow : Window
                 text.AppendLine($"{group.Key.Provider} {group.Key.EventId} — {group.Count}");
             text.AppendLine("Аномалии:");
             foreach (var a in result.Findings)
+            {
+                FindingBox.Items.Add(new ComboBoxItem { Tag = a.Id, Content = $"№{a.Id} · {a.Kind} · {a.Computer} · {a.Count} зап." });
                 text.AppendLine($"#{a.Id} {a.Start:O} — {a.End:O} · {a.Computer} · {a.Reason} · записей {a.Count}, значение {a.Observed}");
+            }
         }
         Details.Text = text.ToString();
         Details.ScrollToHome();

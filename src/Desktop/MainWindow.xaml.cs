@@ -39,14 +39,19 @@ public partial class MainWindow : Window
 
     private void LoadSessions(Workspace db, string prefix = "")
     {
-        var items = db.Sessions(Query.Text);
+        var state = StateFilter.SelectedIndex switch { 1 => "archived", 2 => "all", _ => "active" };
+        var items = db.Sessions(Query.Text, state);
         Sessions.ItemsSource = items;
-        Status.Text = prefix + (items.Count == 0 ? "Сеансов нет. Создайте сеанс или проверьте поиск." : $"Сеансов: {items.Count}");
+        Status.Text = prefix + (items.Count == 0 ? "Нет сеансов по выбранным условиям." : $"Сеансов: {items.Count}");
     }
 
     private void SelectSession(object sender, SelectionChangedEventArgs e)
     {
-        if (Sessions.SelectedItem is Draft draft) TitleBox.Text = draft.Name;
+        var draft = Sessions.SelectedItem as Draft;
+        ArchiveButton.IsEnabled = RemoveButton.IsEnabled = RenameButton.IsEnabled =
+            draft is { ArchivedUtc: null };
+        RestoreButton.IsEnabled = draft?.ArchivedUtc != null;
+        TitleBox.Text = draft?.Name ?? "";
     }
 
     private void Search(object sender, RoutedEventArgs e) => Run(db => LoadSessions(db));
@@ -80,11 +85,16 @@ public partial class MainWindow : Window
         LoadSessions(db, "Сеанс удалён. ");
     });
 
-    private void Open(object sender, RoutedEventArgs e) => Run(db => OpenDraft(db, Selected.Id));
+    private void Open(object sender, RoutedEventArgs e) => Run(db =>
+    {
+        if (Selected.ArchivedUtc == null) OpenDraft(db, Selected.Id);
+        else ViewRows(this, $"Архив · {Selected.Name}", db.ArchivedEvents(Selected.Id));
+    });
 
     private void OpenDraft(Workspace db, long id)
     {
         current = db.Get(id);
+        StateFilter.SelectedIndex = 0;
         RefreshPresets(db);
         ClearFilters();
         SwitchView(false);

@@ -1,7 +1,7 @@
 <Window x:Class="LogAnalyzer.Desktop.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="LogAnalyzer" Width="1130" Height="850" MinWidth="960" MinHeight="790"
+ Title="LogAnalyzer" Width="1130" Height="850" MinWidth="960" MinHeight="690"
  FontFamily="Segoe UI" FontSize="14" Background="#F3F6FA" Foreground="#19334B">
  <Window.Resources>
   <Style TargetType="Button">
@@ -40,10 +40,19 @@
    <DockPanel x:Name="SessionsPage">
     <WrapPanel DockPanel.Dock="Top">
      <TextBlock Text="Сеансы" FontSize="20" Margin="3,6,24,0"/>
-     <TextBox x:Name="Query" Width="240"/>
+     <ComboBox x:Name="StateFilter" Width="150" SelectedIndex="0" Margin="4"
+               VerticalContentAlignment="Center" SelectionChanged="StateChangedByUser">
+      <ComboBoxItem Content="Активные"/><ComboBoxItem Content="Архив"/><ComboBoxItem Content="Все сеансы"/>
+     </ComboBox>
+     <TextBox x:Name="Query" Width="190" ToolTip="Поиск по названию"/>
      <Button Content="Найти по названию" Click="Search"/>
      <Button Content="Открыть события →" Click="Open"/>
-     <Button Content="Удалить сеанс" Click="Remove"/>
+     <Button x:Name="RemoveButton" Content="Удалить сеанс" Click="Remove"/>
+    </WrapPanel>
+    <WrapPanel DockPanel.Dock="Top">
+     <Button x:Name="ArchiveButton" Content="В архив" Click="ArchiveSelected" IsEnabled="False"/>
+     <Button x:Name="RestoreButton" Content="Восстановить" Click="RestoreSelected" IsEnabled="False"/>
+     <TextBlock Text="Для восстановления под другим именем измените название внизу." VerticalAlignment="Center" Margin="8,0"/>
     </WrapPanel>
     <StackPanel DockPanel.Dock="Bottom">
      <TextBlock Text="Название нового или выбранного сеанса" Margin="4"/>
@@ -51,14 +60,17 @@
       <TextBox x:Name="TitleBox" Width="280"/>
       <Button Content="Создать на сегодня (UTC)" Click="Create"/>
       <Button Content="Импорт JSON" Click="Import"/>
-      <Button Content="Переименовать" Click="Rename"/>
+      <Button Content="Журналы Windows / EVTX…" Click="WindowsLogs"/>
+      <Button x:Name="RenameButton" Content="Переименовать" Click="Rename"/>
      </WrapPanel>
     </StackPanel>
     <DataGrid x:Name="Sessions" SelectionChanged="SelectSession">
      <DataGrid.Columns>
+      <DataGridTextColumn Header="№" Binding="{Binding Id}" Width="55"/>
       <DataGridTextColumn Header="Сеанс" Binding="{Binding Name}" Width="*"/>
-      <DataGridTextColumn Header="Начало UTC" Binding="{Binding From, StringFormat=O}" Width="310"/>
-      <DataGridTextColumn Header="Конец UTC (исключён)" Binding="{Binding To, StringFormat=O}" Width="310"/>
+      <DataGridTextColumn Header="Начало UTC" Binding="{Binding From, StringFormat=u}" Width="210"/>
+      <DataGridTextColumn Header="Конец UTC (исключён)" Binding="{Binding To, StringFormat=u}" Width="210"/>
+      <DataGridTextColumn Header="В архиве с (UTC)" Binding="{Binding ArchivedUtc, StringFormat=u, TargetNullValue=Активен}" Width="200"/>
      </DataGrid.Columns>
     </DataGrid>
    </DockPanel>

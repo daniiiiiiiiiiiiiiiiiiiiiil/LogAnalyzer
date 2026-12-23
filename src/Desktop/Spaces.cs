@@ -58,6 +58,7 @@ public partial class MainWindow
             File.WriteAllText(LastSpace, path);
             database = path;
             Title = "LogAnalyzer · " + path;
+            StateFilter.SelectedIndex = 0;
             Query.Clear();
             TitleBox.Clear();
             Rows.ItemsSource = null;

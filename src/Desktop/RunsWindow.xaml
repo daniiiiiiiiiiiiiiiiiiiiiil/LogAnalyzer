@@ -7,7 +7,11 @@
   <Grid.RowDefinitions>
    <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="6"/><RowDefinition/>
   </Grid.RowDefinitions>
-  <TextBlock x:Name="Header" Margin="0,0,0,12" FontSize="20" FontWeight="Bold"/>
+  <DockPanel Margin="0,0,0,12">
+   <Button DockPanel.Dock="Right" Content="Открыть события отчёта" Click="OpenSnapshot" Padding="12,6"/>
+   <ComboBox DockPanel.Dock="Right" x:Name="FindingBox" Width="305" Margin="10,0" VerticalContentAlignment="Center"/>
+   <TextBlock x:Name="Header" FontSize="20" FontWeight="Bold"/>
+  </DockPanel>
   <DataGrid Grid.Row="1" x:Name="List" SelectionChanged="SelectRun" AutoGenerateColumns="False"
             IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single" RowHeight="32">
    <DataGrid.Columns>
