@@ -18,7 +18,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Run(db => LoadSessions(db));
+        InitializeSpace();
     }
 
     private void Run(Action<Workspace> action)
@@ -26,7 +26,7 @@ public partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(directory);
-            using var db = new Workspace(Path.Combine(directory, "work.db"));
+            using var db = new Workspace(database);
             action(db);
         }
         catch (JsonException) { Status.Text = "Проверьте структуру JSON и часовые пояса дат."; }
@@ -170,9 +170,14 @@ public partial class MainWindow : Window
 
     private void Analyze(object sender, RoutedEventArgs e) => Run(db =>
     {
+        if (!string.Equals(Preset.Text.Trim(), loadedProfile ?? "", StringComparison.OrdinalIgnoreCase)
+            && db.FilterNames().Contains(Preset.Text.Trim(), StringComparer.OrdinalIgnoreCase))
+            throw new ArgumentException("Сначала нажмите «Применить профиль» или очистите его имя.");
         var dialog = new SaveFileDialog { Filter = "Новый отчёт SQLite|*.db", OverwritePrompt = false };
         if (dialog.ShowDialog(this) != true) return;
-        var report = db.Analyze(current.Id, dialog.FileName);
+        var filter = Filters();
+        filter.Validate(current);
+        var report = db.Analyze(current.Id, dialog.FileName, loadedProfile, new(filter, detection));
         Status.Text = $"Событий: {report.Total}. Аномалий: {report.Findings.Length}. Отчёт сохранён.";
         var categories = string.Join(", ", report.Categories.Select(c => $"{c.Key}: {c.Value}"));
         var first = report.Findings.Take(10).Select(f => $"{f.Start:u}  {f.Computer}  {f.Reason} ({f.Count})");

@@ -19,6 +19,8 @@ public partial class MainWindow
     private void ClearFilters()
     {
         Preset.Text = "";
+        loadedProfile = null;
+        detection = new();
         foreach (var box in new[] { Term, PcFilter, SourceFilter, CodeFilter, LevelFilter }) box.Clear();
         FromBox.Text = current.From.ToString("O");
         ToBox.Text = current.To.ToString("O");
@@ -94,5 +96,5 @@ public partial class MainWindow
         Status.Text = $"CSV сохранён. Событий: {count}. {dialog.FileName}";
     });
 
-    private void History(object sender, RoutedEventArgs e) => new AuditWindow(System.IO.Path.Combine(directory, "work.db")) { Owner = this }.ShowDialog();
+    private void History(object sender, RoutedEventArgs e) => new AuditWindow(database) { Owner = this }.ShowDialog();
 }

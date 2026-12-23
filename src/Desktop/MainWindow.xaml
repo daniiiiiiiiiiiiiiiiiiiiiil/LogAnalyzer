@@ -29,6 +29,9 @@
  </Window.Resources>
  <DockPanel Margin="22">
   <DockPanel DockPanel.Dock="Top" Margin="3,0,0,8">
+   <Button DockPanel.Dock="Right" Content="Создать базу…" Click="NewSpace"/>
+   <Button DockPanel.Dock="Right" Content="Открыть базу…" Click="OpenSpace"/>
+   <Button DockPanel.Dock="Right" Content="Запуски" Click="ShowRuns"/>
    <Button DockPanel.Dock="Right" Content="Журнал действий" Click="History"/>
    <TextBlock Text="LogAnalyzer" FontSize="26" FontWeight="Bold"/>
   </DockPanel>
@@ -64,7 +67,7 @@
      <Button Content="← Сеансы" Click="Back"/>
      <Button Content="События" Click="ShowRows"/>
      <Button Content="Статистика" Click="ShowStats"/>
-     <Button Content="Анализ всего сеанса…" Click="Analyze"/>
+     <Button Content="Анализ выборки…" Click="Analyze"/>
      <ComboBox x:Name="ExportMode" SelectedIndex="0" Margin="10,4" VerticalContentAlignment="Center">
       <ComboBoxItem Content="Выборка"/><ComboBoxItem Content="Весь сеанс"/><ComboBoxItem Content="Статистика"/>
      </ComboBox>
@@ -72,12 +75,15 @@
     </WrapPanel>
     <TextBlock x:Name="Period" DockPanel.Dock="Top" Margin="4,4" TextTrimming="CharacterEllipsis"/>
     <WrapPanel DockPanel.Dock="Top">
-     <TextBlock Text="Имя фильтра" VerticalAlignment="Center" Margin="4"/>
-     <ComboBox x:Name="Preset" IsEditable="True" IsTextSearchEnabled="False" Width="250"
-               VerticalContentAlignment="Center" Margin="4" ToolTip="Введите новое имя или выберите сохранённый фильтр"/>
-     <Button Content="Сохранить фильтр" Click="SavePreset"/>
-     <Button Content="Загрузить и применить" Click="LoadPreset"/>
-     <Button Content="Удалить фильтр" Click="DeletePreset"/>
+     <TextBlock Text="Профиль" VerticalAlignment="Center" Margin="4"/>
+     <ComboBox x:Name="Preset" IsEditable="True" IsTextSearchEnabled="False" Width="180"
+               VerticalContentAlignment="Center" Margin="4" ToolTip="Введите новое имя или выберите профиль"/>
+     <Button Content="Сохранить" Click="SavePreset"/>
+     <Button Content="Применить профиль" Click="LoadPreset"/>
+     <Button Content="Удалить" Click="DeletePreset"/>
+     <Button Content="Пороги…" Click="EditRules"/>
+     <Button Content="Импорт…" Click="ImportPreset"/>
+     <Button Content="Экспорт…" Click="ExportPreset"/>
     </WrapPanel>
     <WrapPanel DockPanel.Dock="Top">
      <StackPanel><TextBlock Text="Поиск по полям"/><TextBox x:Name="Term" Width="218"/></StackPanel>
