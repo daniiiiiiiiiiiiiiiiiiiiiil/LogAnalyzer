@@ -345,7 +345,7 @@
         <mxCell id="head" parent="1" vertex="1" value="LogAnalyzer   /   Рабочая база SQLite   •   Редактируемый сеанс с одним потоком событий" style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
           <mxGeometry as="geometry" x="40" y="30" width="1000" height="70" />
         </mxCell>
-        <mxCell id="draft" parent="1" vertex="1" value="Сеанс  /  draft&#10;&#10;PK  id INTEGER&#10;UQ  name TEXT  (1–100 символов)&#10;from_utc TEXT  •  включительно&#10;to_utc TEXT  •  исключительно" style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
+        <mxCell id="draft" parent="1" vertex="1" value="Сеанс  /  draft&#10;PK  id INTEGER&#10;name TEXT  •  UQ среди активных&#10;from_utc TEXT  •  включительно&#10;to_utc TEXT  •  исключительно&#10;archived_utc TEXT ?  •  NULL = активен" style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
           <mxGeometry as="geometry" x="40" y="150" width="400" height="190" />
         </mxCell>
         <mxCell id="entry" parent="1" vertex="1" value="Событие  /  entry&#10;&#10;PK, FK  draft_id INTEGER → draft.id&#10;PK  number INTEGER &gt; 0&#10;payload TEXT  •  JSON RawEvent&#10;number = payload.RecordNo" style="rounded=1;fillColor=#EDF5FF;strokeColor=#22599B;fontColor=#183450;fontSize=17;align=left;spacing=18;whiteSpace=wrap;">
