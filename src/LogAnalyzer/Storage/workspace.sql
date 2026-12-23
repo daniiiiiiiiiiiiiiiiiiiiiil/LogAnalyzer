@@ -57,3 +57,13 @@ END;
 CREATE TABLE IF NOT EXISTS saved_filter(
     name TEXT PRIMARY KEY COLLATE TITLE NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 80),
     settings TEXT NOT NULL CHECK(json_valid(settings)));
+
+-- Historical snapshots must survive source/profile deletion.
+CREATE TABLE IF NOT EXISTS analysis_run(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_utc TEXT NOT NULL, finished_utc TEXT,
+    draft_id INTEGER NOT NULL, draft_name TEXT NOT NULL, profile_name TEXT,
+    settings TEXT NOT NULL CHECK(json_valid(settings)),
+    report_path TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('RUNNING','DONE','FAILED')),
+    result TEXT CHECK(json_valid(result) OR result IS NULL), error TEXT);

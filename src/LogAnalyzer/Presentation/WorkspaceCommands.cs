@@ -13,9 +13,24 @@ public static class WorkspaceCommands
                 ? store.LoadFilter(item["preset=".Length..]) : EventFilter.Parse(options);
         switch (args)
         {
+            case ["runs"]: return store.Runs();
+            case ["run", _]: return store.Details(Id());
+            case ["profile", var keyName]: return store.LoadProfile(keyName);
+            case ["import-profile", var newName, var profileFile]: store.ImportProfile(newName, profileFile); break;
+            case ["export-profile", var existing, var dest]: store.ExportProfile(existing, dest); break;
+            case ["analyze", _, var report, var profile]: return store.Analyze(Id(), report, profile);
+            case ["save-profile" or "update-profile", _, var name, var count, var seconds,
+                  var minutes, var minimum, var z, .. var criteria]:
+                var settings = new DetectionOptions(int.Parse(count), int.Parse(seconds), int.Parse(minutes),
+                    int.Parse(minimum), decimal.Parse(z, System.Globalization.NumberStyles.AllowDecimalPoint,
+                        System.Globalization.CultureInfo.InvariantCulture));
+                store.SaveProfile(Id(), name, new(EventFilter.Parse(criteria), settings), args[0] == "update-profile");
+                break;
             case ["filters"]: return store.FilterNames();
             case ["save-filter" or "update-filter", _, var titleFilter, .. var fields]:
-                store.SaveFilter(Id(), titleFilter, EventFilter.Parse(fields), args[0] == "update-filter");
+                bool replace = args[0] == "update-filter";
+                var rules = replace ? store.LoadProfile(titleFilter).Detection : new DetectionOptions();
+                store.SaveProfile(Id(), titleFilter, new(EventFilter.Parse(fields), rules), replace);
                 break;
             case ["delete-filter", var preset]: store.DeleteFilter(preset); break;
             case ["export", _, var mode, var target, .. var exportOptions]:

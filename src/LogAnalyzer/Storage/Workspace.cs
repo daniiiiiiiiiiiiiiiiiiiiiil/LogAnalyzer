@@ -25,6 +25,10 @@ public sealed partial class Workspace : IDisposable
             using var check = Command("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='analysis_session'");
             if ((long)check.ExecuteScalar()! != 0)
                 throw new ArgumentException("Выберите рабочую базу вместо готового отчёта");
+            using var tables = Command("SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+            using var required = Command("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('draft','entry')");
+            if ((long)tables.ExecuteScalar()! > 0 && (long)required.ExecuteScalar()! != 2)
+                throw new ArgumentException("Этот файл не является рабочей базой LogAnalyzer.");
             using var script = new StreamReader(typeof(Workspace).Assembly
                 .GetManifestResourceStream("LogAnalyzer.Storage.workspace.sql")!);
             using var schema = Command(script.ReadToEnd());
@@ -152,11 +156,4 @@ public sealed partial class Workspace : IDisposable
     public RawEvent Event(long id, long number) => ReadEvents(id, "", null, number).SingleOrDefault()
         ?? throw new KeyNotFoundException("Запись не найдена");
 
-    public AnalysisResult Analyze(long id, string output)
-    {
-        var draft = Get(id);
-        var session = new AnalysisSession(id, DateTimeOffset.UtcNow, draft.From, draft.To);
-        return Track(id, "Анализ", () => Report.Analyze(
-            new DataSource(1, session, "DRAFT", draft.Name), Events(id), output));
-    }
 }

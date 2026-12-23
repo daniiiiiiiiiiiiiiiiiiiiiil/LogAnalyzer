@@ -9,10 +9,11 @@ public record AnalysisResult(int Total, int Visible, int SkippedCount, Dictionar
 
 public static class Report
 {
-    public static AnalysisResult Analyze(DataSource source, IEnumerable<RawEvent> input, string path, string search = "")
+    public static AnalysisResult Analyze(DataSource source, IEnumerable<RawEvent> input, string path, string search = "", DetectionOptions? options = null)
     {
+        options ??= new();
         var rows = Input.Collect(source, input);
-        var found = Detector.Analyze(rows);
+        var found = Detector.Analyze(rows, options);
         var view = rows.Where(x => x.Data.Provider.Contains(search, StringComparison.OrdinalIgnoreCase) ||
             x.Data.Message?.Contains(search, StringComparison.OrdinalIgnoreCase) == true).ToArray();
         var result = new AnalysisResult(rows.Length, view.Length, source.SkippedCount,
@@ -20,7 +21,7 @@ public static class Report
             FrequentErrors(view),
             found.Select(a => new Finding(a.Id, a.Rule.Kind, a.Computer, a.Start, a.End,
                 a.Observed, a.Reason, a.Links.Count)).ToArray());
-        Store.Save(path, source, rows, found);
+        Store.Save(path, source, rows, found, options);
         return result;
     }
 

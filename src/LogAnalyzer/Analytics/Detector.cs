@@ -2,8 +2,6 @@ namespace LogAnalyzer;
 
 public static partial class Detector
 {
-    public static readonly Rule Repeat = new(1, "REPEAT", "Повтор", 1, """{"count":5,"seconds":60}""");
-
     public static LogEvent[] Prepare(IEnumerable<LogEvent> events)
     {
         ArgumentNullException.ThrowIfNull(events);
@@ -16,24 +14,26 @@ public static partial class Detector
         return rows.Where(e => e.IsError).OrderBy(e => e.Time).ToArray();
     }
 
-    public static bool InWindow(DateTimeOffset first, DateTimeOffset last)
+    public static bool InWindow(DateTimeOffset first, DateTimeOffset last, int seconds = 60)
     {
         if (last < first) throw new ArgumentException("Обратный интервал");
-        return (last - first).TotalSeconds <= 60;
+        return (last - first).TotalSeconds <= seconds;
     }
 
-    public static List<Anomaly> Analyze(IEnumerable<LogEvent> events)
+    public static List<Anomaly> Analyze(IEnumerable<LogEvent> events, DetectionOptions options)
     {
+        options.Validate();
         var errors = Prepare(events);
-        var result = FindRepeats(errors);
-        result.AddRange(FindSpikes(errors, result.Count));
+        var result = FindRepeats(errors, options);
+        result.AddRange(FindSpikes(errors, result.Count, options));
         return result;
     }
 
-    public static List<Anomaly> Repeats(IEnumerable<LogEvent> events) => FindRepeats(Prepare(events));
+    public static List<Anomaly> Repeats(IEnumerable<LogEvent> events) => FindRepeats(Prepare(events), new());
 
-    private static List<Anomaly> FindRepeats(LogEvent[] errors)
+    private static List<Anomaly> FindRepeats(LogEvent[] errors, DetectionOptions options)
     {
+        var rule = options.RepeatRule();
         var result = new List<Anomaly>();
         foreach (var group in errors.GroupBy(e => (e.Data.Computer.ToUpperInvariant(),
             e.Data.Provider.ToUpperInvariant(), e.Data.EventId)))
@@ -43,13 +43,13 @@ public static partial class Detector
             void Emit()
             {
                 var series = a[start..(end + 1)];
-                result.Add(new Anomaly(result.Count + 1, Repeat, series, series.Length, "Не менее 5 ошибок за 60 секунд"));
+                result.Add(new Anomaly(result.Count + 1, rule, series, series.Length, $"Не менее {options.Count} ошибок за {options.Seconds} секунд"));
             }
             // Merge only qualifying windows sharing at least one record.
             for (int right = 0; right < a.Length; right++)
             {
-                while (!InWindow(a[left].Time, a[right].Time)) left++;
-                if (right - left + 1 < 5) continue;
+                while (!InWindow(a[left].Time, a[right].Time, options.Seconds)) left++;
+                if (right - left + 1 < options.Count) continue;
                 if (left > end)
                 {
                     if (start >= 0) Emit();
