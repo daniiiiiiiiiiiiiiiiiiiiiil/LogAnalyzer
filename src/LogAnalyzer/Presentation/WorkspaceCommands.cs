@@ -14,6 +14,8 @@ public static class WorkspaceCommands
         switch (args)
         {
             case ["runs"]: return store.Runs();
+            case ["report-events", _, ..] when args.Length <= 3:
+                return store.ReportEvents(Id(), args.Length == 3 ? long.Parse(args[2]) : null);
             case ["run", _]: return store.Details(Id());
             case ["profile", var keyName]: return store.LoadProfile(keyName);
             case ["import-profile", var newName, var profileFile]: store.ImportProfile(newName, profileFile); break;
@@ -40,6 +42,11 @@ public static class WorkspaceCommands
             case ["history", ..] when args.Length <= 3:
                 return store.History(args.ElementAtOrDefault(1) ?? "", args.ElementAtOrDefault(2) ?? "");
             case ["import", var title, var file]: return store.Create(title, Input.ReadJson(file));
+            case ["list", var term, var state]: return store.Sessions(term, state);
+            case ["archived-events", _]: return store.ArchivedEvents(Id());
+            case ["archive", _, "--yes"]: store.Archive(Id()); break;
+            case ["restore", _, "--yes", ..] when args.Length <= 4: store.Restore(Id(), args.ElementAtOrDefault(3)); break;
+            case ["archive" or "restore", ..]: throw new ArgumentException("Для подтверждения укажите --yes после номера сеанса.");
             case ["list", ..] when args.Length <= 2: return store.Sessions(args.ElementAtOrDefault(1) ?? "");
             case ["get", _]: return store.Get(Id());
             case ["rename", _, var name]: store.Rename(Id(), name); break;

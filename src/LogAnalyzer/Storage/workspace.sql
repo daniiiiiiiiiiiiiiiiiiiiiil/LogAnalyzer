@@ -1,7 +1,9 @@
 CREATE TABLE IF NOT EXISTS draft(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE COLLATE TITLE CHECK(length(trim(name)) BETWEEN 1 AND 100),
+    name TEXT NOT NULL COLLATE TITLE CHECK(length(trim(name)) BETWEEN 1 AND 100),
+    archived_utc TEXT,
     from_utc TEXT NOT NULL, to_utc TEXT NOT NULL CHECK(from_utc < to_utc));
+CREATE UNIQUE INDEX IF NOT EXISTS active_name ON draft(name) WHERE archived_utc IS NULL;
 CREATE TABLE IF NOT EXISTS entry(
     draft_id INTEGER NOT NULL REFERENCES draft(id) ON DELETE CASCADE,
     number INTEGER NOT NULL CHECK(number > 0),
@@ -11,6 +13,7 @@ CREATE TABLE IF NOT EXISTS entry(
         AND json_extract(payload,'$.Level') BETWEEN 0 AND 255),
     PRIMARY KEY(draft_id,number));
 
+-- audit and history
 CREATE TABLE IF NOT EXISTS audit(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     at_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -27,7 +30,11 @@ END;
 CREATE TRIGGER IF NOT EXISTS log_draft_update AFTER UPDATE ON draft
 BEGIN
     INSERT INTO audit(action,entity,object_id,old_value,new_value)
-    VALUES('Изменение','Сеанс',NEW.id,json_object('Name',OLD.name,'From',OLD.from_utc,'To',OLD.to_utc),json_object('Name',NEW.name,'From',NEW.from_utc,'To',NEW.to_utc));
+    VALUES(CASE WHEN OLD.archived_utc IS NEW.archived_utc THEN 'Изменение'
+                WHEN NEW.archived_utc IS NULL THEN 'Восстановление' ELSE 'Архивирование' END,
+           'Сеанс',NEW.id,
+           json_object('Name',OLD.name,'From',OLD.from_utc,'To',OLD.to_utc,'ArchivedUtc',OLD.archived_utc),
+           json_object('Name',NEW.name,'From',NEW.from_utc,'To',NEW.to_utc,'ArchivedUtc',NEW.archived_utc));
 END;
 
 CREATE TRIGGER IF NOT EXISTS log_draft_delete AFTER DELETE ON draft

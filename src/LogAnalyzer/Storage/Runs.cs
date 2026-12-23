@@ -26,10 +26,10 @@ public sealed partial class Workspace
         }
         using var start = Command("""
             INSERT INTO analysis_run(started_utc,draft_id,draft_name,profile_name,settings,report_path,status)
-            VALUES($0,$1,$2,$3,$4,$5,'RUNNING') RETURNING id
+            SELECT $0,$1,$2,$3,$4,$5,'RUNNING' FROM draft WHERE id=$1 AND archived_utc IS NULL RETURNING id
             """, started.ToString("O"), id, draft.Name, (object?)name ?? DBNull.Value,
             JsonSerializer.Serialize(profile), path);
-        long run = (long)start.ExecuteScalar()!;
+        if (start.ExecuteScalar() is not long run) throw new ArgumentException("Сеанс больше не активен.");
         try
         {
             var result = Track(id, "Анализ", () =>

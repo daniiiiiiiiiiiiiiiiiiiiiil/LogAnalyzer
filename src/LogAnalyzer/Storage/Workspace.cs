@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace LogAnalyzer;
 
-public record Draft(long Id, string Name, DateTimeOffset From, DateTimeOffset To);
+public record Draft(long Id, string Name, DateTimeOffset From, DateTimeOffset To, DateTimeOffset? ArchivedUtc = null);
 
 // A draft is one editable stream. Published reports remain independent snapshots.
 public sealed partial class Workspace : IDisposable
@@ -31,7 +31,9 @@ public sealed partial class Workspace : IDisposable
                 throw new ArgumentException("Этот файл не является рабочей базой LogAnalyzer.");
             using var script = new StreamReader(typeof(Workspace).Assembly
                 .GetManifestResourceStream("LogAnalyzer.Storage.workspace.sql")!);
-            using var schema = Command(script.ReadToEnd());
+            var sql = script.ReadToEnd();
+            if ((long)required.ExecuteScalar()! == 2) UpgradeDrafts(sql);
+            using var schema = Command(sql);
             schema.ExecuteNonQuery();
             tx.Commit();
             transaction = null;
@@ -95,31 +97,51 @@ public sealed partial class Workspace : IDisposable
         finally { transaction = null; }
     }
 
-    public List<Draft> Sessions(string term = "") => ReadSessions(term, null);
+    public List<Draft> Sessions(string term = "", string state = "active") => ReadSessions(term, null, state);
 
-    private List<Draft> ReadSessions(string term, long? id)
+    private List<Draft> ReadSessions(string term, long? id, string state)
     {
-        using var cmd = Command("SELECT id,name,from_utc,to_utc FROM draft WHERE " +
-            (id.HasValue ? "id=$0" : "matches(name,$0) ORDER BY id DESC"), (object?)id ?? term);
+        var condition = state switch
+        {
+            "active" => "archived_utc IS NULL",
+            "archived" => "archived_utc IS NOT NULL",
+            "all" => "1",
+            _ => throw new ArgumentException("Состояние: active, archived или all")
+        };
+        using var cmd = Command("SELECT id,name,from_utc,to_utc,archived_utc FROM draft WHERE " +
+            condition + (id.HasValue ? " AND id=$0" : " AND matches(name,$0) ORDER BY id DESC"), (object?)id ?? term);
         using var reader = cmd.ExecuteReader();
         var result = new List<Draft>();
         while (reader.Read())
-            result.Add(new(reader.GetInt64(0), reader.GetString(1), reader.GetDateTimeOffset(2), reader.GetDateTimeOffset(3)));
+            result.Add(new(reader.GetInt64(0), reader.GetString(1), reader.GetDateTimeOffset(2),
+                reader.GetDateTimeOffset(3), reader.IsDBNull(4) ? null : reader.GetDateTimeOffset(4)));
         return result;
     }
 
-    public Draft Get(long id) => ReadSessions("", id).SingleOrDefault()
+    private Draft Lookup(long id) => ReadSessions("", id, "all").SingleOrDefault()
         ?? throw new KeyNotFoundException("Сеанс не найден");
+
+    public Draft Get(long id)
+    {
+        var draft = Lookup(id);
+        if (draft.ArchivedUtc != null) throw new ArgumentException("Сеанс в архиве. Сначала восстановите его.");
+        return draft;
+    }
+
     public void Rename(long id, string name) =>
-        Change("Изменение", "Сеанс", id.ToString(), () =>
+        Modify(id, "Изменение", "Сеанс", id.ToString(), () =>
             Execute("UPDATE draft SET name=$0 WHERE id=$1", Title(name), id));
     public void Remove(long id) =>
-        Change("Удаление", "Сеанс", id.ToString(), () => Execute("DELETE FROM draft WHERE id=$0", id));
+        Modify(id, "Удаление", "Сеанс", id.ToString(), () =>
+        {
+            EnsureIdle(id);
+            Execute("DELETE FROM draft WHERE id=$0", id);
+        });
 
     public void Add(long id, RawEvent row) =>
-        Change("Создание", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, false));
+        Modify(id, "Создание", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, false));
     public void Edit(long id, RawEvent row) =>
-        Change("Изменение", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, true));
+        Modify(id, "Изменение", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, true));
 
     private void Write(Draft draft, RawEvent row, bool edit)
     {
@@ -132,7 +154,7 @@ public sealed partial class Workspace : IDisposable
     }
 
     public void Delete(long id, long number) =>
-        Change("Удаление", "Событие", $"{id}/{number}", () =>
+        Modify(id, "Удаление", "Событие", $"{id}/{number}", () =>
             Execute("DELETE FROM entry WHERE draft_id=$0 AND number=$1", id, number));
 
     public List<RawEvent> Events(long id, string term = "", int? level = null) =>
@@ -142,6 +164,11 @@ public sealed partial class Workspace : IDisposable
     {
         if (level is < 0 or > 255) throw new ArgumentException("Уровень от 0 до 255");
         Get(id);
+        return ReadRows(id, term, level, number);
+    }
+
+    private List<RawEvent> ReadRows(long id, string term, int? level, long? number)
+    {
         using var cmd = Command("""
             SELECT payload FROM entry WHERE draft_id=$0 AND
                 (matches(payload ->> '$.Provider',$1) OR matches(coalesce(payload ->> '$.Message',''),$1))
