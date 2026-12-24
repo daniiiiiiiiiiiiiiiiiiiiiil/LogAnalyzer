@@ -63,12 +63,14 @@ public static class Input
             RawEvent row;
             try
             {
+                var time = record.TimeCreated?.ToUniversalTime() ?? throw new ArgumentException("Нет времени");
+                if (!source.Session.Contains(time)) continue;
                 string? message;
                 try { message = record.FormatDescription(); }
-                catch (EventLogException) { message = null; }
-                row = new RawEvent(n, record.TimeCreated?.ToUniversalTime() ?? throw new ArgumentException("Нет времени"),
+                catch (Exception ex) when (ex is EventLogException or System.ComponentModel.Win32Exception) { message = null; }
+                row = new RawEvent(n, time,
                     record.MachineName ?? "", record.ProviderName ?? "", record.Id, record.Level ?? 0,
-                    record.LogName ?? "", message, record.RecordId);
+                    record.LogName ?? "", string.IsNullOrWhiteSpace(message) ? null : message, record.RecordId);
                 row.Validate();
             }
             catch (Exception ex) when (ex is EventLogException or ArgumentException)

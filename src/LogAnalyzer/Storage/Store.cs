@@ -32,12 +32,19 @@ public static class Store
         using var schema = new StreamReader(typeof(Store).Assembly.GetManifestResourceStream("LogAnalyzer.Storage.schema.sql")!);
         cmd.CommandText = schema.ReadToEnd();
         cmd.ExecuteNonQuery();
+        string? activeTable = null;
         void Insert(string table, params object?[] values)
         {
-            cmd.Parameters.Clear();
-            for (int i = 0; i < values.Length; i++)
-                cmd.Parameters.AddWithValue("$p" + i, values[i] ?? DBNull.Value);
-            cmd.CommandText = $"INSERT INTO {table} VALUES ({string.Join(",", Enumerable.Range(0, values.Length).Select(i => "$p" + i))})";
+            if (activeTable != table)
+            {
+                activeTable = table;
+                cmd.Parameters.Clear();
+                for (int i = 0; i < values.Length; i++)
+                    cmd.Parameters.AddWithValue("$p" + i, DBNull.Value);
+                cmd.CommandText = $"INSERT INTO {table} VALUES ({string.Join(",", Enumerable.Range(0, values.Length).Select(i => "$p" + i))})";
+                cmd.Prepare();
+            }
+            for (int i = 0; i < values.Length; i++) cmd.Parameters[i].Value = values[i] ?? DBNull.Value;
             cmd.ExecuteNonQuery();
         }
         var s = source.Session;

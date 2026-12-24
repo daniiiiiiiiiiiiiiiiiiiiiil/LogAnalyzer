@@ -37,6 +37,11 @@ public sealed record Rule(int Id, string Kind, string Name, int Version, string 
 public sealed record RawEvent(long RecordNo, DateTimeOffset Time, string Computer, string Provider,
     int EventId, int Level, string Channel = "System", string? Message = null, long? WindowsRecordId = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string CategoryName => Classifier.Resolve(Classifier.Match(this)).Name;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Severity => Classifier.Severity(this);
+
     public void Validate()
     {
         if (RecordNo <= 0 || WindowsRecordId < 0 || Time == default || EventId is < 0 or > 65535 ||
@@ -49,7 +54,7 @@ public sealed record RawEvent(long RecordNo, DateTimeOffset Time, string Compute
 
 public sealed record LogEvent(long Key, DataSource Source, RawEvent Data, Category Category, Rule? ClassRule)
 {
-    public int Severity => Data.Level;
+    public int Severity => Classifier.Severity(Data);
     public bool IsError => Severity is 1 or 2;
     public DateTimeOffset Time => Data.Time.ToUniversalTime();
     public void Validate()

@@ -18,18 +18,10 @@ public static class Report
             x.Data.Message?.Contains(search, StringComparison.OrdinalIgnoreCase) == true).ToArray();
         var result = new AnalysisResult(rows.Length, view.Length, source.SkippedCount,
             view.GroupBy(x => x.Category.Name).ToDictionary(g => g.Key, g => g.Count()),
-            FrequentErrors(view),
+            Selection.Group(view.Where(x => x.IsError).Select(x => x.Data)).Take(10).ToArray(),
             found.Select(a => new Finding(a.Id, a.Rule.Kind, a.Computer, a.Start, a.End,
                 a.Observed, a.Reason, a.Links.Count)).ToArray());
         Store.Save(path, source, rows, found, options);
         return result;
     }
-
-    private static ErrorGroup[] FrequentErrors(IEnumerable<LogEvent> view) =>
-        view.Where(x => x.IsError)
-            .GroupBy(x => (x.Data.Provider.ToUpperInvariant(), x.Data.EventId))
-            .Select(g => new ErrorGroup(new(g.First().Data.Provider, g.Key.EventId), g.Count()))
-            .OrderByDescending(g => g.Count)
-            .ThenBy(g => g.Key.Provider, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(g => g.Key.EventId).Take(10).ToArray();
 }

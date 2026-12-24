@@ -31,21 +31,19 @@ class WorkspaceTests(unittest.TestCase):
             return json.loads(result.stdout)
 
     def test_restart_edit_and_cascade(self):
-        key = self.work('import', 'Первый', self.write(batch()))
+        key = self.work('import', 'Первый', self.write(batch(0, 1)))
         self.work('rename', key, 'Второй')
         self.assertEqual(self.work('list', 'ВТОР')[0], self.work('get', key))
         event = batch(0)['Events'][0]
-        self.work('add', key, self.write(event))
         event.update(Message='Ошибка', Level=1)
         self.work('edit', key, self.write(event))
         self.assertEqual(self.work('event', key, 1)['Message'], 'Ошибка')
         self.assertEqual(len(self.work('events', key, 'ОШИБ', 1)), 1)
-        self.assertEqual(self.work('events', key, '', 2), [])
+        self.assertEqual([r['RecordNo'] for r in self.work('events', key, '', 2)], [2])
         self.work('delete', key, 1)
         self.work('event', key, 1, error='не найдена')
-        self.work('add', key, self.write(event))
         self.work('remove', key)
-        self.work('add', key, self.write(event), error='не найден')
+        self.work('edit', key, self.write(event), error='не найден')
         with closing(sqlite3.connect(self.db)) as db:
             self.assertEqual(db.execute('select count(*) from entry').fetchone()[0], 0)
             self.assertFalse(db.execute('pragma foreign_key_check').fetchall())
@@ -57,7 +55,7 @@ class WorkspaceTests(unittest.TestCase):
         self.work('import', ' a ', self.write(batch()), error='используется')
         self.work('rename', key, ' ', error='Название')
         event = batch(0)['Events'][0]
-        self.work('add', key, self.write(event), error='используется')
+        self.work('add', key, self.write(event), error='отключено')
         event.update(EventId=65536)
         self.work('edit', key, self.write(event), error='Недопустимые')
         self.assertEqual(self.work('event', key, 1)['EventId'], 4101)
@@ -151,7 +149,7 @@ class WorkspaceTests(unittest.TestCase):
         snapshot = (self.folder/'original.db').read_bytes()
         self.work('archive', key, '--yes')
         event = self.write(batch(1)['Events'][0])
-        for operation, *args in [('rename', 'B'), ('remove',), ('add', event), ('edit', event),
+        for operation, *args in [('rename', 'B'), ('remove',), ('edit', event),
                                  ('delete', 1), ('stats',), ('search',), ('analyze', 'new.db'),
                                  ('export', 'all', 'new.csv')]:
             self.work(operation, key, *args, error='в архиве')
@@ -160,7 +158,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(self.work('run', 1)['Result'], report)
         self.assertEqual((self.folder/'original.db').read_bytes(), snapshot)
         actions = self.work('history', 'Событие', 'Создание')
-        self.assertEqual([x['Result'] for x in actions], ['Ошибка'] + ['Успех'] * 5)
+        self.assertEqual([x['Result'] for x in actions], ['Успех'] * 5)
 
     def test_restore_revalidates_rows(self):
         key = self.work('import', 'A', self.write(batch(0)))

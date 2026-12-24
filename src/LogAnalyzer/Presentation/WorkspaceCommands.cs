@@ -55,13 +55,13 @@ public static class WorkspaceCommands
                 return store.Events(Id(), args.ElementAtOrDefault(2) ?? "", args.Length == 4 ? int.Parse(args[3]) : null);
             case ["event", _, var key]: return store.Event(Id(), long.Parse(key));
             case ["delete", _, var number]: store.Delete(Id(), long.Parse(number)); break;
-            case ["add" or "edit", _, var input]:
-                var row = Input.ReadEvent(input);
-                if (args[0] == "add") store.Add(Id(), row);
-                else store.Edit(Id(), row);
+            case ["add", ..]:
+                throw new ArgumentException("Ручное добавление событий отключено. Импортируйте журнал.");
+            case ["edit", _, var input]:
+                store.Edit(Id(), Input.ReadEvent(input));
                 break;
             case ["analyze", _, var output]: return store.Analyze(Id(), output);
-            default: throw new ArgumentException("work база.db import|list|get|rename|remove|events|event|add|edit|delete|analyze");
+            default: throw new ArgumentException("work база.db import|list|get|rename|remove|events|event|edit|delete|analyze");
         }
         return new { Success = true };
     }

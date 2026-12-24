@@ -137,3 +137,53 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(len(self.run_cli('search', '2', 'preset=all')['Rows']), 1)
         self.run_cli('stats', '2', 'preset=minute', fail=True)
         self.run_cli('search', '1', 'preset=all', 'level=1', fail=True)
+
+    def test_category_filter_and_groups(self):
+        filters = ['category=дРАЙверы', 'provider=Display', 'code=4101']
+        self.run_cli('save-filter', '1', 'Видео', *filters)
+        summary = self.run_cli('stats', '1', 'preset=Видео')
+        self.assertEqual(summary['Categories'], {'Драйверы': 6})
+        self.assertEqual(summary['Groups'], [{'Key': {'Provider': 'Display', 'EventId': 4101}, 'Count': 6}])
+        self.assertEqual(summary['Top'][0]['Count'], 3)  # 2 errors and 1 critical event
+        self.assertEqual(self.run_cli('stats', '1', 'text=нет такого')['Top'], [])
+        self.run_cli('search', '1', 'category=Нет', fail=True)
+
+    def test_all_groups_and_filtered_top_ten(self):
+        events = [dict(self.events[0], RecordNo=i+1, Provider=f'P{i%12:02}', EventId=i%12,
+                       Level=2 if i < 13 else 4) for i in reversed(range(14))]
+        data = dict(From='2026-03-01T10:00:00Z', To='2026-03-01T10:01:00Z', Events=events)
+        (self.folder/'groups.json').write_text(json.dumps(data))
+        self.run_cli('import', 'Группы', 'groups.json')
+        summary = self.run_cli('stats', '2')
+        self.assertEqual(len(summary['Groups']), 12)
+        self.assertEqual(sum(g['Count'] for g in summary['Groups']), 14)
+        self.assertEqual([g['Key']['EventId'] for g in summary['Top']], list(range(10)))
+        self.assertEqual(self.run_cli('stats', '2', 'level=4')['Top'], [])
+        self.run_cli('export', '2', 'stats', 'groups.csv')
+        self.assertIn(['Частые ошибки', 'P00 / 0', '2'], self.csv('groups.csv'))
+
+    def test_reference_categories_and_severity(self):
+        sources = [('Microsoft-Windows-WHEA-Logger', 18, 'Оборудование'), ('Kernel-Power', 41, 'Система'),
+                   ('Display', 4101, 'Драйверы'), ('Application Error', 1000, 'Приложения'),
+                   ('Service Control Manager', 7031, 'Службы'), ('DNS Client Events', 1014, 'Сеть'),
+                   ('Unknown', 9999, 'Прочее')]
+        events = [dict(self.events[0], RecordNo=i+1, Provider=p, EventId=code, Level=3)
+                  for i, (p, code, _) in enumerate(sources)]
+        events.append(dict(events[0], RecordNo=8, Channel='Application'))
+        data = dict(From='2026-03-01T10:00:00Z', To='2026-03-01T10:01:00Z', Events=events)
+        (self.folder/'reference.json').write_text(json.dumps(data))
+        self.run_cli('import', 'Эталон', 'reference.json')
+        self.run_cli('analyze', '2', 'ref.db')
+        with closing(sqlite3.connect(self.folder/'ref.db')) as db:
+            rows = db.execute('select name,windows_level,severity from log_event join category using(category_id) order by record_no').fetchall()
+        self.assertEqual([r[0] for r in rows[:7]], [c for _, _, c in sources])
+        self.assertEqual(rows[0][1:], (3, 1))
+        self.assertTrue(all(r[1:] == (3, 3) for r in rows[1:]))
+        self.assertEqual(self.run_cli('stats', '2', 'level=3')['Metrics']['Критические'], 1)
+
+    def test_no_manual_insert(self):
+        event = dict(self.events[0], RecordNo=999)
+        (self.folder/'row.json').write_text(json.dumps(event))
+        for op in ('add', 'edit'):
+            self.run_cli(op, '1', 'row.json', fail=True)
+        self.assertEqual(len(self.run_cli('events', '1')), 36)

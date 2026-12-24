@@ -90,7 +90,19 @@ public sealed partial class Workspace : IDisposable
             using var cmd = Command("SELECT last_insert_rowid()");
             long id = (long)cmd.ExecuteScalar()!;
             var draft = Get(id);
-            foreach (var row in batch.Events) Write(draft, row, false);
+            using var insert = Command("INSERT INTO entry(draft_id,number,payload) VALUES($0,$1,$2)", id, 0L, "");
+            insert.Prepare();
+            foreach (var row in batch.Events)
+            {
+                ValidateEvent(draft, row);
+                insert.Parameters[1].Value = row.RecordNo;
+                insert.Parameters[2].Value = JsonSerializer.Serialize(row);
+                try { insert.ExecuteNonQuery(); }
+                catch (SqliteException e) when (e.SqliteExtendedErrorCode is 1555 or 2067)
+                {
+                    throw new ArgumentException("Номер события уже используется", e);
+                }
+            }
             tx.Commit();
             return id;
         }
@@ -138,19 +150,19 @@ public sealed partial class Workspace : IDisposable
             Execute("DELETE FROM draft WHERE id=$0", id);
         });
 
-    public void Add(long id, RawEvent row) =>
-        Modify(id, "Создание", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, false));
     public void Edit(long id, RawEvent row) =>
-        Modify(id, "Изменение", "Событие", $"{id}/{row.RecordNo}", () => Write(Get(id), row, true));
+        Modify(id, "Изменение", "Событие", $"{id}/{row.RecordNo}", () =>
+        {
+            ValidateEvent(Get(id), row);
+            Execute("UPDATE entry SET payload=$2 WHERE draft_id=$0 AND number=$1",
+                id, row.RecordNo, JsonSerializer.Serialize(row));
+        });
 
-    private void Write(Draft draft, RawEvent row, bool edit)
+    private static void ValidateEvent(Draft draft, RawEvent row)
     {
         row.Validate();
         if (row.Time < draft.From || row.Time >= draft.To)
             throw new ArgumentException("Время вне периода сеанса (конец не включён)");
-        Execute(edit ? "UPDATE entry SET payload=$2 WHERE draft_id=$0 AND number=$1"
-                     : "INSERT INTO entry(draft_id,number,payload) VALUES($0,$1,$2)",
-            draft.Id, row.RecordNo, JsonSerializer.Serialize(row));
     }
 
     public void Delete(long id, long number) =>

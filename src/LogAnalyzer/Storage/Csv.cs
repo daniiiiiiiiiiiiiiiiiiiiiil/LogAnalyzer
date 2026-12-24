@@ -40,10 +40,10 @@ public sealed partial class Workspace
     private static void WriteEvents(TextWriter writer, RawEvent[] rows)
     {
         Line(writer, "Номер", "Время UTC", "Компьютер", "Канал", "Поставщик", "Код события",
-            "Уровень", "Категория", "Описание", "Номер Windows");
+            "Уровень", "Категория", "Описание", "Номер Windows", "Критичность");
         foreach (var e in rows)
             Line(writer, e.RecordNo, e.Time.UtcDateTime.ToString("O"), e.Computer, e.Channel,
-                e.Provider, e.EventId, e.Level, Selection.Category(e), e.Message, e.WindowsRecordId);
+                e.Provider, e.EventId, e.Level, Selection.Category(e), e.Message, e.WindowsRecordId, e.Severity);
     }
 
     private static void WriteStatistics(TextWriter writer, Statistics stats)
@@ -54,6 +54,8 @@ public sealed partial class Workspace
         Line(writer, "Период", "Шаг в минутах", stats.StepMinutes);
         foreach (var pair in stats.Metrics) Line(writer, "Сводка", pair.Key, pair.Value);
         foreach (var pair in stats.Categories) Line(writer, "Категория", pair.Key, pair.Value);
+        foreach (var group in stats.Top) Line(writer, "Частые ошибки", $"{group.Key.Provider} / {group.Key.EventId}", group.Count);
+        foreach (var group in stats.Groups) Line(writer, "Все группы", $"{group.Key.Provider} / {group.Key.EventId}", group.Count);
         foreach (var pair in stats.Errors) Line(writer, "Ошибки и критические", pair.Key, pair.Value);
     }
 }
