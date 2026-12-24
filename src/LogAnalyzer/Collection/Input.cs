@@ -9,7 +9,7 @@ public sealed record Batch(DateTimeOffset From, DateTimeOffset To, RawEvent[] Ev
 public static class Input
 {
     private static readonly JsonSerializerOptions Options = new()
-        { RespectRequiredConstructorParameters = true, Converters = { new TimestampConverter() } };
+        { AllowDuplicateProperties = false, RespectRequiredConstructorParameters = true, Converters = { new TimestampConverter() } };
 
     public static DateTimeOffset ParseTime(string value)
     {

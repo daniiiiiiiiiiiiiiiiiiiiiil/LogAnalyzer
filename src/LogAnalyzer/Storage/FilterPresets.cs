@@ -19,8 +19,13 @@ public sealed record AnalysisProfile(EventFilter Filter, DetectionOptions Detect
 
 public sealed partial class Workspace
 {
+    private const int MaxProfileBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions ProfileJson = new()
     {
+        AllowDuplicateProperties = false,
+        Converters = { new TimestampConverter() },
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(
+            System.Text.Unicode.UnicodeRanges.BasicLatin, System.Text.Unicode.UnicodeRanges.Cyrillic),
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,
         WriteIndented = true
@@ -77,6 +82,7 @@ public sealed partial class Workspace
     {
         name = FilterName(name);
         string json = JsonSerializer.Serialize(profile, ProfileJson);
+        CheckProfileSize(System.Text.Encoding.UTF8.GetByteCount(json));
         using var cmd = Command(replace
             ? "UPDATE saved_filter SET settings=$1 WHERE name=$0"
             : "INSERT INTO saved_filter(name,settings) VALUES($0,$1) ON CONFLICT(name) DO NOTHING", name, json);
@@ -84,15 +90,21 @@ public sealed partial class Workspace
             throw new ArgumentException(replace ? "Профиль не найден." : "Профиль с таким именем уже существует.");
     }
 
+    private static void CheckProfileSize(long size)
+    {
+        if (size > MaxProfileBytes) throw new ArgumentException("Размер профиля превышает 1 МБ.");
+    }
+
     public void ImportProfile(string name, string file)
     {
-        if (new FileInfo(file).Length > 1048576) throw new ArgumentException("Размер профиля превышает 1 МБ.");
+        CheckProfileSize(new FileInfo(file).Length);
         PutProfile(name, Decode(File.ReadAllText(file)), false);
     }
 
     public void ExportProfile(string name, string file)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(LoadProfile(name), ProfileJson);
+        CheckProfileSize(bytes.Length);
         using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write);
         stream.Write(bytes);
     }
