@@ -22,33 +22,57 @@ public partial class LogImportWindow : Window
         Closing += (_, e) => e.Cancel = !IsEnabled;
     }
 
+    private void SourceChanged(object sender, RoutedEventArgs e)
+    {
+        if (WholeFile == null) return;
+        WholeFile.Visibility = Channel.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        AdjustPeriod(sender, e);
+    }
+
+    private void AdjustPeriod(object sender, RoutedEventArgs e)
+    {
+        if (DateFields != null)
+            DateFields.Visibility = Channel.SelectedIndex == 2 && WholeFile.IsChecked == true
+                ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private async void LoadEvents(object sender, RoutedEventArgs e)
     {
         try
         {
             var name = SessionName.Text.Trim();
             if (name.Length is < 1 or > 100) throw new ArgumentException("Введите название от 1 до 100 символов.");
-            var from = Input.ParseTime(Start.Text);
-            var to = Input.ParseTime(End.Text);
-            var session = new AnalysisSession(1, DateTimeOffset.UtcNow, from, to);
             bool file = Channel.SelectedIndex == 2;
-            var locator = Channel.SelectedIndex == 0 ? "System" : "Application";
+            bool entire = file && WholeFile.IsChecked == true;
+            DateTimeOffset? from = entire ? null : Input.ParseTime(Start.Text);
+            DateTimeOffset? to = entire ? null : Input.ParseTime(End.Text);
+            var session = new AnalysisSession(1, DateTimeOffset.UtcNow, from, to);
+            string[] locators = Channel.SelectedIndex switch
+            {
+                1 => ["Application"],
+                3 => ["System", "Application"],
+                _ => ["System"]
+            };
             if (file)
             {
                 var dialog = new OpenFileDialog { Filter = "Журнал Windows|*.evtx" };
                 if (dialog.ShowDialog(this) != true) return;
-                locator = dialog.FileName;
+                locators = [dialog.FileName];
             }
-            var source = new DataSource(1, session, file ? "EVTX" : "LOCAL", locator);
+            var sources = locators.Select((path, i) =>
+                new DataSource(i + 1, session, file ? "EVTX" : "LOCAL", path)).ToArray();
             IsEnabled = false;
             Error.Text = "Чтение журнала и сохранение событий…";
             DraftId = await Task.Run(() =>
             {
-                var rows = Input.ReadWindows(source).Where(e => session.Contains(e.Time)).ToArray();
+                var rows = sources.SelectMany(Input.ReadWindows).Where(e => session.Contains(e.Time))
+                    .OrderBy(e => e.Time).Select((e, i) => e with { RecordNo = i + 1L }).ToArray();
+                var start = from ?? (rows.Length == 0 ? session.StartedUtc : rows[0].Time);
+                var end = to ?? (rows.Length == 0 ? start.AddSeconds(1) : rows[^1].Time.AddTicks(1));
                 using var store = new Workspace(database);
-                return store.Create(name, new Batch(from, to, rows));
+                return store.Create(name, new Batch(start, end, rows));
             });
-            Skipped = source.SkippedCount;
+            Skipped = sources.Sum(s => s.SkippedCount);
             IsEnabled = true;
             DialogResult = true;
         }

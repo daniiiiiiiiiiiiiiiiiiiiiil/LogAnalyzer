@@ -18,6 +18,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        CategoryBox.Items.Add("Все категории");
+        foreach (var category in Classifier.Categories) CategoryBox.Items.Add(category.Name);
+        CategoryBox.SelectedIndex = 0;
+        Closing += (_, e) => { if (!IsEnabled) e.Cancel = true; };
         InitializeSpace();
     }
 
@@ -56,18 +60,40 @@ public partial class MainWindow : Window
 
     private void Search(object sender, RoutedEventArgs e) => Run(db => LoadSessions(db));
 
-    private void Create(object sender, RoutedEventArgs e) => Run(db =>
+    private async void Import(object sender, RoutedEventArgs e)
     {
-        DateTimeOffset today = DateTime.UtcNow.Date;
-        OpenDraft(db, db.Create(TitleBox.Text, new Batch(today, today.AddDays(1), [])));
-    });
+        var dialog = new OpenFileDialog { Title = "Импорт событий из JSON", Filter = "События JSON|*.json" };
+        if (dialog.ShowDialog(this) != true) return;
+        var name = TitleBox.Text.Trim();
+        if (name.Length == 0) name = Path.GetFileNameWithoutExtension(dialog.FileName);
+        string file = dialog.FileName;
+        await RunBackgroundAsync("Загрузка событий…", db => db.Create(name, Input.ReadJson(file)),
+            id => Run(db => OpenDraft(db, id)));
+    }
 
-    private void Import(object sender, RoutedEventArgs e) => Run(db =>
+    private async Task RunBackgroundAsync<T>(string message, Func<Workspace, T> operation, Action<T> completed)
     {
-        var dialog = new OpenFileDialog { Filter = "События JSON|*.json" };
-        if (dialog.ShowDialog(this) == true)
-            OpenDraft(db, db.Create(TitleBox.Text, Input.ReadJson(dialog.FileName)));
-    });
+        Status.Text = message;
+        IsEnabled = false;
+        string path = database;
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                using var db = new Workspace(path);
+                return operation(db);
+            });
+            IsEnabled = true;
+            completed(result);
+        }
+        catch (JsonException) { Status.Text = "Проверьте структуру JSON и часовые пояса дат."; }
+        catch (SqliteException) { Status.Text = "Ошибка SQLite. Проверьте доступ к файлу базы."; }
+        catch (Exception ex) when (ex is IOException or ArgumentException or KeyNotFoundException or UnauthorizedAccessException)
+        {
+            Status.Text = ex.Message;
+        }
+        finally { IsEnabled = true; }
+    }
 
     private void Rename(object sender, RoutedEventArgs e) => Run(db =>
     {
@@ -118,31 +144,16 @@ public partial class MainWindow : Window
         var rows = selection.Rows;
         if (Charts.IsVisible) Draw(selection.Summary());
         Rows.ItemsSource = rows;
-        ResetEditor();
+        RowEditor.Visibility = Visibility.Collapsed;
         Status.Text = prefix + (rows.Length == 0 ? "Найдено 0 записей. Измените условия или сбросьте фильтры." : $"Записей: {rows.Length}");
     }
 
     private void Filter(object sender, RoutedEventArgs e) => Run(db => LoadRows(db));
 
-    private void ResetEditor()
-    {
-        Rows.SelectedItem = null;
-        Number.IsReadOnly = false;
-        Number.Clear();
-        TimeBox.Text = current.From.ToString("O");
-        Computer.Clear();
-        Provider.Clear();
-        Code.Clear();
-        Level.Text = "2";
-        Description.Clear();
-    }
-
-    private void NewRow(object sender, RoutedEventArgs e) => ResetEditor();
-
     private void SelectRow(object sender, SelectionChangedEventArgs e)
     {
+        RowEditor.Visibility = Rows.SelectedItem is RawEvent ? Visibility.Visible : Visibility.Collapsed;
         if (Rows.SelectedItem is not RawEvent row) return;
-        Number.IsReadOnly = true;
         Number.Text = row.RecordNo.ToString();
         TimeBox.Text = row.Time.ToString("O");
         Computer.Text = row.Computer;
@@ -154,18 +165,16 @@ public partial class MainWindow : Window
 
     private void Save(object sender, RoutedEventArgs e) => Run(db =>
     {
-        var old = Rows.SelectedItem as RawEvent;
-        if (!long.TryParse(Number.Text, out var number) || number <= 0 ||
-            !int.TryParse(Code.Text, out var code) || code is < 0 or > 65535 ||
+        if (Rows.SelectedItem is not RawEvent old) throw new ArgumentException("Выберите запись для правки.");
+        if (!int.TryParse(Code.Text, out var code) || code is < 0 or > 65535 ||
             !int.TryParse(Level.Text, out var level) || level is < 0 or > 255)
-            throw new ArgumentException("Номер от 1, Event ID 0–65535, уровень 0–255.");
+            throw new ArgumentException("Event ID 0–65535, уровень 0–255.");
         if (string.IsNullOrWhiteSpace(Computer.Text) || string.IsNullOrWhiteSpace(Provider.Text))
             throw new ArgumentException("Укажите компьютер и поставщика.");
-        var row = new RawEvent(number, Input.ParseTime(TimeBox.Text), Computer.Text.Trim(),
-            Provider.Text.Trim(), code, level, old?.Channel ?? "System",
-            Description.Text.Length == 0 ? null : Description.Text, old?.WindowsRecordId);
-        if (old == null) db.Add(current.Id, row);
-        else db.Edit(current.Id, row);
+        var row = new RawEvent(old.RecordNo, Input.ParseTime(TimeBox.Text), Computer.Text.Trim(),
+            Provider.Text.Trim(), code, level, old.Channel,
+            Description.Text.Length == 0 ? null : Description.Text, old.WindowsRecordId);
+        db.Edit(current.Id, row);
         LoadRows(db, "Запись сохранена. ");
     });
 
@@ -178,20 +187,36 @@ public partial class MainWindow : Window
         LoadRows(db, "Запись удалена. ");
     });
 
-    private void Analyze(object sender, RoutedEventArgs e) => Run(db =>
+    private async void Analyze(object sender, RoutedEventArgs e)
     {
-        if (!string.Equals(Preset.Text.Trim(), loadedProfile ?? "", StringComparison.OrdinalIgnoreCase)
-            && db.FilterNames().Contains(Preset.Text.Trim(), StringComparer.OrdinalIgnoreCase))
-            throw new ArgumentException("Сначала нажмите «Применить профиль» или очистите его имя.");
-        var dialog = new SaveFileDialog { Filter = "Новый отчёт SQLite|*.db", OverwritePrompt = false };
+        var id = current.Id;
+        var name = loadedProfile;
+        var selected = Preset.Text.Trim();
+        AnalysisProfile profile;
+        try
+        {
+            profile = new(Filters(), detection);
+            profile.Filter.Validate(current);
+        }
+        catch (ArgumentException ex) { Status.Text = ex.Message; return; }
+        var dialog = new SaveFileDialog { Title = "Сохранить отчёт анализа SQLite", Filter = "Новый отчёт SQLite|*.db", OverwritePrompt = false };
         if (dialog.ShowDialog(this) != true) return;
-        var filter = Filters();
-        filter.Validate(current);
-        var report = db.Analyze(current.Id, dialog.FileName, loadedProfile, new(filter, detection));
+        var file = dialog.FileName;
+        await RunBackgroundAsync("Анализ событий…", db =>
+        {
+            if (!string.Equals(selected, name ?? "", StringComparison.OrdinalIgnoreCase)
+                && db.FilterNames().Contains(selected, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("Сначала нажмите «Загрузить» или очистите имя профиля.");
+            return db.Analyze(id, file, name, profile);
+        }, ShowReport);
+    }
+
+    private void ShowReport(AnalysisResult report)
+    {
         Status.Text = $"Событий: {report.Total}. Аномалий: {report.Findings.Length}. Отчёт сохранён.";
         var categories = string.Join(", ", report.Categories.Select(c => $"{c.Key}: {c.Value}"));
         var first = report.Findings.Take(10).Select(f => $"{f.Start:u}  {f.Computer}  {f.Reason} ({f.Count})");
         MessageBox.Show(this, $"{Status.Text}\n{categories}\nПервые 10 находок\n" + string.Join("\n", first),
             "Результаты анализа");
-    });
+    }
 }

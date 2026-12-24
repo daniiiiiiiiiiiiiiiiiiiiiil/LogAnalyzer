@@ -18,18 +18,18 @@ public partial class MainWindow
 
     private void ImportPreset(object sender, RoutedEventArgs e) => Run(db =>
     {
-        var dialog = new OpenFileDialog { Filter = "Профиль JSON|*.json" };
+        var dialog = new OpenFileDialog { Title = "Импорт профиля анализа из JSON", Filter = "Профиль JSON|*.json" };
         if (dialog.ShowDialog(this) != true) return;
         var name = Preset.Text.Trim();
         if (name.Length == 0) name = System.IO.Path.GetFileNameWithoutExtension(dialog.FileName);
         db.ImportProfile(name, dialog.FileName);
         RefreshPresets(db, name);
-        Status.Text = $"Профиль «{name}» импортирован. Нажмите «Применить профиль».";
+        Status.Text = $"Профиль «{name}» импортирован. Нажмите «Загрузить».";
     });
 
     private void ExportPreset(object sender, RoutedEventArgs e) => Run(db =>
     {
-        var dialog = new SaveFileDialog { Filter = "Профиль JSON|*.json", OverwritePrompt = false };
+        var dialog = new SaveFileDialog { Title = "Экспорт сохранённого профиля в JSON", Filter = "Профиль JSON|*.json", OverwritePrompt = false };
         if (dialog.ShowDialog(this) != true) return;
         db.ExportProfile(Preset.Text, dialog.FileName);
         Status.Text = "Сохранённый профиль экспортирован.";
@@ -61,6 +61,8 @@ public partial class MainWindow
         filter.Validate(current);
         detection = profile.Detection;
         loadedProfile = Preset.Text.Trim();
+        CategoryBox.SelectedIndex = 1 + Array.FindIndex(Classifier.Categories,
+            c => c.Name.Equals(filter.Category, StringComparison.OrdinalIgnoreCase));
         Term.Text = filter.Text;
         PcFilter.Text = filter.Computer;
         SourceFilter.Text = filter.Provider;

@@ -7,16 +7,21 @@
   <TextBlock Text="Новый сеанс" FontSize="20" FontWeight="Bold"/>
   <TextBox x:Name="SessionName" Margin="0,10" Padding="6"/>
   <TextBlock Text="Источник"/>
-  <ComboBox x:Name="Channel" SelectedIndex="0" Margin="0,6" Padding="6">
+  <ComboBox x:Name="Channel" SelectionChanged="SourceChanged" SelectedIndex="0" Margin="0,6" Padding="6">
    <ComboBoxItem Content="System"/>
    <ComboBoxItem Content="Application"/>
    <ComboBoxItem Content="Файл EVTX…"/>
+   <ComboBoxItem Content="System и Application"/>
   </ComboBox>
+  <CheckBox x:Name="WholeFile" Content="Загрузить все события файла" Visibility="Collapsed"
+            IsChecked="True" Checked="AdjustPeriod" Unchecked="AdjustPeriod" Margin="0,6"/>
+  <StackPanel x:Name="DateFields">
   <TextBlock Text="Начало включительно · ISO 8601" Margin="0,10,0,4"/>
   <TextBox x:Name="Start" Padding="6"/>
   <TextBlock Text="Конец исключительно · ISO 8601" Margin="0,10,0,4"/>
   <TextBox x:Name="End" Padding="6"/>
   <TextBlock Text="По умолчанию выбран последний час. Для EVTX укажите даты из журнала. Z обозначает UTC." TextWrapping="Wrap" Margin="0,10"/>
+  </StackPanel>
   <Button Content="Загрузить события" IsDefault="True" Padding="10" Click="LoadEvents"/>
   <TextBlock x:Name="Error" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,6"/>
  </StackPanel>

@@ -9,6 +9,31 @@
    <Setter Property="Margin" Value="3"/>
    <Setter Property="Cursor" Value="Hand"/>
   </Style>
+  <Style x:Key="FileAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="#155F9D"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Padding" Value="12,8"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Face" CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.84"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.65"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.45"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="ProfileAction" TargetType="Button" BasedOn="{StaticResource FileAction}">
+   <Setter Property="Background" Value="#E6DFF7"/>
+   <Setter Property="Foreground" Value="#4A347D"/>
+   <Setter Property="Padding" Value="9,7"/>
+  </Style>
   <Style TargetType="TextBox">
    <Setter Property="Padding" Value="6"/>
    <Setter Property="Margin" Value="3"/>
@@ -58,9 +83,8 @@
      <TextBlock Text="Название нового или выбранного сеанса" Margin="4"/>
      <WrapPanel>
       <TextBox x:Name="TitleBox" Width="280"/>
-      <Button Content="Создать на сегодня (UTC)" Click="Create"/>
-      <Button Content="Импорт JSON" Click="Import"/>
-      <Button Content="Журналы Windows / EVTX…" Click="WindowsLogs"/>
+      <Button Style="{StaticResource FileAction}" Content="↓  Импорт событий JSON…" Click="Import" ToolTip="Новый сеанс из файла событий JSON"/>
+      <Button Style="{StaticResource FileAction}" Content="↓  Журналы Windows / EVTX…" Click="WindowsLogs"/>
       <Button x:Name="RenameButton" Content="Переименовать" Click="Rename"/>
      </WrapPanel>
     </StackPanel>
@@ -83,7 +107,10 @@
      <ComboBox x:Name="ExportMode" SelectedIndex="0" Margin="10,4" VerticalContentAlignment="Center">
       <ComboBoxItem Content="Выборка"/><ComboBoxItem Content="Весь сеанс"/><ComboBoxItem Content="Статистика"/>
      </ComboBox>
-     <Button Content="Экспорт CSV…" Click="Export"/>
+     <Button Style="{StaticResource FileAction}" Background="#086459" Click="Export" MinWidth="205"
+             ToolTip="Сохранить данные выбранного раздела в таблицу CSV">
+      <TextBlock Text="{Binding SelectedItem.Content, ElementName=ExportMode, StringFormat='↑  Экспорт CSV · {0}…'}"/>
+     </Button>
     </WrapPanel>
     <TextBlock x:Name="Period" DockPanel.Dock="Top" Margin="4,4" TextTrimming="CharacterEllipsis"/>
     <WrapPanel DockPanel.Dock="Top">
@@ -91,11 +118,13 @@
      <ComboBox x:Name="Preset" IsEditable="True" IsTextSearchEnabled="False" Width="180"
                VerticalContentAlignment="Center" Margin="4" ToolTip="Введите новое имя или выберите профиль"/>
      <Button Content="Сохранить" Click="SavePreset"/>
-     <Button Content="Применить профиль" Click="LoadPreset"/>
+     <Button Content="Загрузить" Click="LoadPreset"/>
      <Button Content="Удалить" Click="DeletePreset"/>
      <Button Content="Пороги…" Click="EditRules"/>
-     <Button Content="Импорт…" Click="ImportPreset"/>
-     <Button Content="Экспорт…" Click="ExportPreset"/>
+     <Button Style="{StaticResource ProfileAction}" Content="↓  Импорт профиля…" Click="ImportPreset"
+             ToolTip="Добавить профиль из JSON без загрузки событий"/>
+     <Button Style="{StaticResource ProfileAction}" Content="↑  Экспорт профиля…" Click="ExportPreset"
+             ToolTip="Выгрузить сохранённые фильтры и пороги в JSON"/>
     </WrapPanel>
     <WrapPanel DockPanel.Dock="Top">
      <StackPanel><TextBlock Text="Поиск по полям"/><TextBox x:Name="Term" Width="218"/></StackPanel>
@@ -110,6 +139,7 @@
      <CheckBox x:Name="Reverse" Content="Убыв." VerticalAlignment="Bottom" Margin="6,9"/>
     </WrapPanel>
     <WrapPanel DockPanel.Dock="Top">
+     <ComboBox x:Name="CategoryBox" Width="155" Margin="3" VerticalContentAlignment="Center" ToolTip="Категория события"/>
      <TextBlock Text="С" VerticalAlignment="Center"/><TextBox x:Name="FromBox" Width="260"/>
      <TextBlock Text="до" VerticalAlignment="Center"/><TextBox x:Name="ToBox" Width="260"/>
      <Button Content="Применить" Click="Filter"/><Button Content="Сбросить" Click="Reset"/>
@@ -123,18 +153,28 @@
         <StackPanel Margin="4">
          <TextBlock Text="События по категориям" FontWeight="Bold" FontSize="17" Margin="0,8"/>
          <StackPanel x:Name="CategoryBars"/>
+         <TextBlock Text="Топ-10 ошибок и критических событий" FontWeight="Bold" FontSize="17" Margin="0,14,0,8"/>
+         <StackPanel x:Name="TopBars"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="4">
          <TextBlock x:Name="TimelineTitle" FontWeight="Bold" FontSize="17" Margin="0,8"/>
-         <StackPanel x:Name="TimeBars"/>
+         <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="TimeBars"/></ScrollViewer>
         </StackPanel>
        </Grid>
+       <TextBlock x:Name="GroupTitle" FontSize="17" FontWeight="Bold" Margin="4,12"/>
+       <DataGrid x:Name="Groups" MaxHeight="320" CanUserAddRows="False">
+        <DataGrid.Columns>
+         <DataGridTextColumn Header="Поставщик" Binding="{Binding Key.Provider}" Width="*"/>
+         <DataGridTextColumn Header="Код события" Binding="{Binding Key.EventId}" Width="160"/>
+         <DataGridTextColumn Header="Число записей" Binding="{Binding Count}" Width="170"/>
+        </DataGrid.Columns>
+       </DataGrid>
       </StackPanel>
      </ScrollViewer>
      <DockPanel x:Name="Editor">
-    <StackPanel DockPanel.Dock="Bottom">
+    <StackPanel x:Name="RowEditor" DockPanel.Dock="Bottom" Visibility="Collapsed">
      <WrapPanel>
-      <StackPanel><TextBlock Text="№"/><TextBox x:Name="Number" Width="80"/></StackPanel>
+      <StackPanel><TextBlock Text="№"/><TextBox x:Name="Number" IsReadOnly="True" Width="80"/></StackPanel>
       <StackPanel><TextBlock Text="Время ISO 8601"/><TextBox x:Name="TimeBox" Width="285"/></StackPanel>
       <StackPanel><TextBlock Text="Компьютер"/><TextBox x:Name="Computer" Width="135"/></StackPanel>
       <StackPanel><TextBlock Text="Поставщик"/><TextBox x:Name="Provider" Width="160"/></StackPanel>
@@ -144,20 +184,22 @@
      <TextBlock Text="Описание" Margin="4"/>
      <TextBox x:Name="Description" Height="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
      <WrapPanel>
-      <Button Content="Новая запись" Click="NewRow"/>
-      <Button Content="Сохранить" Click="Save"/>
+      <Button Content="Сохранить изменения" Click="Save"/>
       <Button Content="Удалить запись" Click="Delete"/>
      </WrapPanel>
     </StackPanel>
-    <DataGrid CanUserSortColumns="False" x:Name="Rows" SelectionChanged="SelectRow">
+    <DataGrid CanUserAddRows="False" CanUserSortColumns="False" x:Name="Rows" SelectionChanged="SelectRow">
      <DataGrid.Columns>
       <DataGridTextColumn Header="№" Binding="{Binding RecordNo}" Width="60"/>
-      <DataGridTextColumn Header="Время" Binding="{Binding Time, StringFormat=O}" Width="300"/>
+      <DataGridTextColumn Header="Время" Binding="{Binding Time, StringFormat=u}" Width="178"/>
       <DataGridTextColumn Header="ПК" Binding="{Binding Computer}" Width="110"/>
       <DataGridTextColumn Header="Поставщик" Binding="{Binding Provider}" Width="150"/>
       <DataGridTextColumn Header="Код" Binding="{Binding EventId}" Width="70"/>
       <DataGridTextColumn Header="Уровень" Binding="{Binding Level}" Width="75"/>
-      <DataGridTextColumn Header="Описание" Binding="{Binding Message, TargetNullValue=Нет текста}" Width="*"/>
+      <DataGridTextColumn Header="Критичность" Binding="{Binding Severity}" Width="102"/>
+      <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="116"/>
+      <DataGridTextColumn Header="Канал" Binding="{Binding Channel}" Width="100"/>
+      <DataGridTextColumn MinWidth="190" Header="Описание" Binding="{Binding Message, TargetNullValue=Нет текста}" Width="*"/>
      </DataGrid.Columns>
     </DataGrid>
      </DockPanel>

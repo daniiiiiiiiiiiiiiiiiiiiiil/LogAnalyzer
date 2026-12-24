@@ -46,7 +46,7 @@ public partial class RunsWindow : Window
             .AppendLine($"Сеанс №{row.SessionId} · {row.Session} · Завершение: {row.Finished ?? "нет отметки"}")
             .AppendLine($"Файл: {row.Path}")
             .AppendLine($"Период: [{f.From:O}, {f.To:O})")
-            .AppendLine($"Поиск: {f.Text} | ПК: {f.Computer} | Поставщик: {f.Provider} | Код: {f.Code} | Уровень: {f.Level}")
+            .AppendLine($"Категория: {f.Category} | Поиск: {f.Text} | ПК: {f.Computer} | Поставщик: {f.Provider} | Код: {f.Code} | Уровень: {f.Level}")
             .AppendLine($"Сортировка: {f.Sort} {(f.Descending ? "↓" : "↑")}")
             .AppendLine($"Серия: от {d.Count} за {d.Seconds} с. Всплеск: история {d.HistoryMinutes} мин, минимум {d.Minimum}, Z ≥ {d.Z}.");
         if (row.Error != null) text.AppendLine(row.Error);
