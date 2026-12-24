@@ -141,14 +141,18 @@ public partial class MainWindow : Window
     private void LoadRows(Workspace db, string prefix = "")
     {
         var selection = Filters().Apply(db, current.Id);
-        var rows = selection.Rows;
         if (Charts.IsVisible) Draw(selection.Summary());
+        DisplayRows(selection.Rows, prefix);
+    }
+
+    private void DisplayRows(RawEvent[] rows, string prefix = "")
+    {
         Rows.ItemsSource = rows;
         RowEditor.Visibility = Visibility.Collapsed;
         Status.Text = prefix + (rows.Length == 0 ? "Найдено 0 записей. Измените условия или сбросьте фильтры." : $"Записей: {rows.Length}");
     }
 
-    private void Filter(object sender, RoutedEventArgs e) => Run(db => LoadRows(db));
+    private void Filter(object sender, RoutedEventArgs e) => RefreshSelection(Charts.IsVisible);
 
     private void SelectRow(object sender, SelectionChangedEventArgs e)
     {
@@ -174,6 +178,7 @@ public partial class MainWindow : Window
         var row = new RawEvent(old.RecordNo, Input.ParseTime(TimeBox.Text), Computer.Text.Trim(),
             Provider.Text.Trim(), code, level, old.Channel,
             Description.Text.Length == 0 ? null : Description.Text, old.WindowsRecordId);
+        Filters().Validate(current);
         db.Edit(current.Id, row);
         LoadRows(db, "Запись сохранена. ");
     });
@@ -181,6 +186,7 @@ public partial class MainWindow : Window
     private void Delete(object sender, RoutedEventArgs e) => Run(db =>
     {
         if (Rows.SelectedItem is not RawEvent row) throw new ArgumentException("Выберите запись");
+        Filters().Validate(current);
         if (MessageBox.Show(this, $"Удалить запись №{row.RecordNo}?", "Удаление", MessageBoxButton.YesNo,
             MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         db.Delete(current.Id, row.RecordNo);

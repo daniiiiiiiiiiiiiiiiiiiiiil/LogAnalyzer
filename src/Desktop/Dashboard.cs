@@ -43,19 +43,27 @@ public partial class MainWindow
         ExportMode.SelectedIndex = summary ? 2 : 0;
     }
 
-    private void ShowStats(object sender, RoutedEventArgs e) => Run(db =>
-    {
-        var selection = Filters().Apply(db, current.Id);
-        Draw(selection.Summary());
-        SwitchView(true);
-        Status.Text = $"Найдено записей: {selection.Rows.Length}";
-    });
+    private void ShowStats(object sender, RoutedEventArgs e) => RefreshSelection(true);
 
-    private void ShowRows(object sender, RoutedEventArgs e) => Run(db =>
+    private void ShowRows(object sender, RoutedEventArgs e) => RefreshSelection(false);
+
+    private async void RefreshSelection(bool summary)
     {
-        LoadRows(db);
-        SwitchView(false);
-    });
+        EventFilter filter;
+        try { filter = Filters(); }
+        catch (ArgumentException ex) { Status.Text = ex.Message; return; }
+        var id = current.Id;
+        await RunBackgroundAsync("Отбор событий…", db =>
+        {
+            var selection = filter.Apply(db, id);
+            return (selection.Rows, Stats: summary ? selection.Summary() : null);
+        }, result =>
+        {
+            if (Charts.IsVisible != summary) SwitchView(summary);
+            DisplayRows(result.Rows);
+            if (result.Stats != null) Draw(result.Stats);
+        });
+    }
 
     private void Draw(Statistics summary)
     {
@@ -91,16 +99,20 @@ public partial class MainWindow
         }
     }
 
-    private void Export(object sender, RoutedEventArgs e) => Run(db =>
+    private async void Export(object sender, RoutedEventArgs e)
     {
         string mode = ExportMode.SelectedIndex switch { 1 => "all", 2 => "stats", _ => "view" };
         var label = mode switch { "all" => "весь сеанс", "stats" => "статистика", _ => "выборка" };
         var dialog = new SaveFileDialog { Title = $"Экспорт CSV · {label}", FileName = $"{mode}-{current.Id}.csv", Filter = "CSV UTF-8|*.csv", OverwritePrompt = false };
         if (dialog.ShowDialog(this) != true) return;
-        if (mode != "all") LoadRows(db);
-        int count = db.Export(current.Id, mode, dialog.FileName, mode == "all" ? new() : Filters());
-        Status.Text = $"CSV сохранён. Событий: {count}. {dialog.FileName}";
-    });
+        EventFilter filter;
+        try { filter = mode == "all" ? new() : Filters(); }
+        catch (ArgumentException ex) { Status.Text = ex.Message; return; }
+        var id = current.Id;
+        var path = dialog.FileName;
+        await RunBackgroundAsync("Экспорт CSV…", db => db.Export(id, mode, path, filter),
+            count => Status.Text = $"CSV сохранён. Событий: {count}. {path}");
+    }
 
     private void History(object sender, RoutedEventArgs e) => new AuditWindow(database) { Owner = this }.ShowDialog();
 }

@@ -8,7 +8,7 @@
    <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="6"/><RowDefinition/>
   </Grid.RowDefinitions>
   <DockPanel Margin="0,0,0,12">
-   <Button DockPanel.Dock="Right" Content="Открыть события отчёта" Click="OpenSnapshot" Padding="12,6"/>
+   <Button x:Name="SnapshotButton" IsEnabled="False" DockPanel.Dock="Right" Content="Открыть события отчёта" Click="OpenSnapshot" Padding="12,6"/>
    <ComboBox DockPanel.Dock="Right" x:Name="FindingBox" Width="305" Margin="10,0" VerticalContentAlignment="Center"/>
    <TextBlock x:Name="Header" FontSize="20" FontWeight="Bold"/>
   </DockPanel>

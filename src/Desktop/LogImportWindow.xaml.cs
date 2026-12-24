@@ -65,7 +65,7 @@ public partial class LogImportWindow : Window
             Error.Text = "Чтение журнала и сохранение событий…";
             DraftId = await Task.Run(() =>
             {
-                var rows = sources.SelectMany(Input.ReadWindows).Where(e => session.Contains(e.Time))
+                var rows = sources.SelectMany(Input.ReadWindows)
                     .OrderBy(e => e.Time).Select((e, i) => e with { RecordNo = i + 1L }).ToArray();
                 var start = from ?? (rows.Length == 0 ? session.StartedUtc : rows[0].Time);
                 var end = to ?? (rows.Length == 0 ? start.AddSeconds(1) : rows[^1].Time.AddTicks(1));

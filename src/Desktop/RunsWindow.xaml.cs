@@ -35,9 +35,29 @@ public partial class RunsWindow : Window
 
     private void SelectRun(object sender, SelectionChangedEventArgs e)
     {
-        if (List.SelectedItem is not RunInfo row) return;
-        var detail = store.Details(row.Id);
+        SnapshotButton.IsEnabled = false;
         FindingBox.Items.Clear();
+        Details.Clear();
+        if (List.SelectedItem is not RunInfo row) return;
+        try
+        {
+            DisplayRun(row);
+            SnapshotButton.IsEnabled = row.Status == "DONE";
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or Microsoft.Data.Sqlite.SqliteException
+            or ArgumentException or KeyNotFoundException or FormatException or InvalidCastException or OverflowException)
+        {
+            Details.Text = "Не удалось прочитать данные запуска. " + ex.Message;
+        }
+    }
+
+    private void DisplayRun(RunInfo row)
+    {
+        var detail = store.Details(row.Id);
+        if (detail.Settings?.Filter == null || detail.Settings.Detection == null ||
+            detail.Result is { } data && (data.Categories == null || data.Top == null || data.Findings == null ||
+                data.Top.Any(g => g?.Key == null) || data.Findings.Any(a => a == null)))
+            throw new ArgumentException("Повреждена структура записи.");
         FindingBox.Items.Add("Все события");
         FindingBox.SelectedIndex = 0;
         var f = detail.Settings.Filter;
